@@ -20,7 +20,7 @@ About the owner: lives in Tempe, AZ (Arizona time, no daylight saving). Works ir
 | Planner system and strip design | Done (mockups) |
 | Schedule emails | Format documented with real samples. Parser not written |
 | Printer protocol | Researched, checksum verified. No code yet |
-| Backend (Google Apps Script) | Designed. Not written |
+| Backend (Google Apps Script) | Designed and approved. Not written |
 | Firmware | Design decisions only. **No code written** |
 | Build toolchain | Partly working in a cloud sandbox (see the last section) |
 | This repo | Created. Empty except this file |
@@ -72,11 +72,13 @@ Use `INPUT_PULLUP` on A, B, PUSH and K0.
 
 ## Decisions
 
+**The owner approved every decision in this section on Dec 20, 2026**, including the Google Apps Script backend. Treat them as the plan, not suggestions. Check with the owner before changing one.
+
 - **Firmware language: Arduino C++, not MicroPython.** Smooth full-screen animation needs it.
   - Libraries, newest as of Dec 20, 2026: **LovyanGFX 1.3.1, ArduinoJson 7.4.3, NimBLE-Arduino 2.6.1**.
   - The sketch must build in the Arduino IDE with esp32 core 3.x *and* 4.0. Stay compatible with both, for example by using `analogWrite` for the backlight instead of the `ledc` API, which changed in 3.0.
   - Lay it out as a sketch folder: `firmware/DeskMonitor/DeskMonitor.ino` plus `.cpp` and `.h` files.
-- **Gmail access goes through Google Apps Script, not IMAP on the board.** This is a recommendation the owner hasn't approved yet.
+- **Gmail access goes through Google Apps Script, not IMAP on the board.** Approved by the owner.
   - A small Apps Script web app in the owner's Google account reads the schedule emails, parses them, fetches the weather, and returns compact JSON. The board only stores the web-app URL and a secret key, never a Gmail password.
   - The alternative considered was a second Gmail account with a forwarding filter and an IMAP app password. It has more parts and puts a credential on the device.
   - Deploy settings: execute as the owner, access set to "Anyone", and every request must include `?key=SECRET`.
