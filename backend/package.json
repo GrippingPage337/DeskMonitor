@@ -1,0 +1,8 @@
+{
+  "name": "deskmonitor-backend",
+  "private": true,
+  "description": "Tests for the DeskMonitor Apps Script backend. Code.gs itself is pasted into Apps Script.",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}
