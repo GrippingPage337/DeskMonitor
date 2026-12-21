@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeskMonitor simulator</title>
+<meta name="claude:search" content="An interactive simulator of a small desk gadget: a 2.4-inch pixel-art screen on a circuit board with a rotary knob and a square button, beside a little thermal printer. Turn the knob to slide between watch-style screens for today's shift, the work week, the weather, a desert drive scene and printing, and press the button for each screen's action. Retro 8-bit look on a sand-coloured page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Rubik:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--sand:#ffccaa;--plum:#2a1b2e;--ink:#24142a;--paper:#fff1e8;--orange:#ffa300;--muted:#d9c6d4;--pcb:#17171b;--gold:#c9a14a;--pw:150px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sand);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.px{font-family:"Pixelify Sans",Rubik,system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,6vw,52px)}
+h2{font-size:clamp(28px,4vw,38px)}
+p{margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+
+.top{padding:clamp(20px,4vw,36px) 0 clamp(28px,5vw,48px)}
+.head{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between;margin-bottom:clamp(18px,3vw,28px)}
+.lede{max-width:46ch;margin-top:8px}
+.scen{display:flex;flex-wrap:wrap;gap:8px}
+.scen button{min-height:44px;padding:8px 14px;border:2px solid var(--ink);border-radius:10px;background:transparent;cursor:pointer;text-align:start;line-height:1.2}
+.scen button b{display:block;font-family:"Pixelify Sans",Rubik,sans-serif;font-size:17px}
+.scen button span{font-size:14px}
+.scen button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+
+.rig{display:grid;grid-template-columns:minmax(0,820px) calc(var(--pw) + 40px);grid-template-areas:"board printer" "help help";justify-content:center;gap:clamp(16px,3vw,36px);align-items:end}
+@media(max-width:880px){.rig{grid-template-columns:minmax(0,1fr) calc(var(--pw) + 40px);grid-template-areas:"board board" "help printer"}}
+@media(max-width:520px){:root{--pw:112px}}
+
+.board{grid-area:board;position:relative;background:var(--pcb);border-radius:16px;padding:clamp(16px,3vw,30px);display:grid;grid-template-columns:minmax(0,1fr) clamp(76px,17%,128px);gap:clamp(12px,3%,28px);box-shadow:0 24px 50px -18px #5a2a3a99;max-width:820px;width:100%;justify-self:center}
+.hole{position:absolute;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle,#0c0c0e 0 3px,var(--gold) 3.5px 6px,transparent 6.5px)}
+.hole:nth-child(1){left:6px;top:6px}.hole:nth-child(2){right:6px;top:6px}.hole:nth-child(3){left:6px;bottom:6px}.hole:nth-child(4){right:6px;bottom:6px}
+.bezel{position:relative;background:#050506;border:1px solid #2e2e34;border-radius:8px;padding:3.4%}
+.bezel::after{content:"";position:absolute;inset:3.4%;background:linear-gradient(130deg,#ffffff14,transparent 38%);pointer-events:none}
+#lcd{display:block;width:100%;aspect-ratio:4/3;background:#000;transition:filter .4s}
+#lcd.dim{filter:brightness(.14)}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:#c2c3c7;font-size:15px;text-align:center;padding:20px}
+.ctl{display:flex;flex-direction:column;align-items:center;justify-content:space-around;gap:16px;color:#e8e6e1}
+#knob{width:100%;max-width:124px;aspect-ratio:1;border:0;padding:0;border-radius:50%;background:#2b2d31;box-shadow:0 6px 14px #000a;cursor:grab;touch-action:none;position:relative}
+#knob.grab{cursor:grabbing}
+#rot{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,transparent 0 60%,#0006 61% 63%,transparent 64%),repeating-conic-gradient(#c9cbd1 0 4deg,#7b7e86 4deg 8deg);transform:rotate(var(--a,0deg));transition:transform 70ms ease-out}
+#rot::before{content:"";position:absolute;inset:17%;border-radius:50%;background:radial-gradient(circle at 36% 30%,#fafafb,#b3b6bd 52%,#73767e)}
+#rot::after{content:"";position:absolute;left:50%;top:20%;width:7%;height:24%;margin-left:-3.5%;border-radius:3px;background:#34363b}
+#knob:active #rot,#knob.grab #rot{transition:none}
+.k0{display:flex;flex-direction:column;align-items:center;gap:6px}
+#k0{width:58px;height:58px;border:0;border-radius:6px;padding:0;cursor:pointer;background:#2d2f33;box-shadow:inset 0 0 0 3px #3b3e44,0 5px 10px #000a;display:grid;place-items:center;touch-action:none}
+#k0 i{width:62%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 35%,#3b3b3f,#0d0d0f 70%);box-shadow:0 3px 0 #000;transition:transform 60ms}
+#k0.down i{transform:translateY(2px) scale(.94);box-shadow:0 1px 0 #000}
+.silk{font-family:"Pixelify Sans",Rubik,sans-serif;font-size:16px;letter-spacing:.02em}
+.pins{grid-column:1/-1;display:flex;justify-content:center;gap:clamp(4px,1.4vw,10px);color:#e8e6e1}
+.pins span{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;line-height:1}
+.pins i{width:13px;height:13px;border-radius:50%;background:radial-gradient(circle,#0c0c0e 0 2.5px,var(--gold) 3px)}
+.pins em{font-style:normal;writing-mode:vertical-rl;transform:rotate(180deg)}
+
+.help{grid-area:help;display:flex;flex-wrap:wrap;gap:10px 28px;margin:0;padding:0;list-style:none}
+.help li{flex:1 1 210px;max-width:34ch}
+.help b{display:block;font-family:"Pixelify Sans",Rubik,sans-serif;font-size:18px}
+.note{grid-column:1/-1;font-size:14px;opacity:.85}
+
+.printer{grid-area:printer;display:flex;flex-direction:column;align-items:center;justify-content:end;align-self:end}
+.paper{position:relative;z-index:0;width:var(--pw);height:0;overflow:hidden;background:#fff;margin-bottom:-10px;box-shadow:0 4px 14px #5a2a3a40}
+.paper img{display:block;width:100%;height:auto}
+.pbody{position:relative;z-index:1;width:calc(var(--pw) + 36px);height:calc(var(--pw) * .62);border-radius:14px 14px 20px 20px;background:linear-gradient(#f6f3ee,#d8d3cc);box-shadow:0 10px 22px -8px #5a2a3a88;display:flex;align-items:end;justify-content:space-between;padding:0 14px 12px}
+.pbody::before{content:"";position:absolute;left:12px;right:12px;top:6px;height:6px;border-radius:3px;background:#3a3438}
+.pbody .px{font-size:20px;color:#6b6168}
+.leds{display:flex;gap:7px}
+.leds i{width:9px;height:9px;border-radius:50%;background:#bfb8b3}
+.leds i.on{background:#00e436;box-shadow:0 0 6px #00e436}
+.leds i.ble{background:#29adff;box-shadow:0 0 6px #29adff}
+.leds i.blink{animation:blink .5s steps(1) infinite}
+@keyframes blink{50%{background:#bfb8b3;box-shadow:none}}
+
+.low{background:var(--plum);color:var(--paper);padding:clamp(36px,6vw,64px) 0}
+.low .sub{color:var(--muted);margin:8px 0 24px;max-width:60ch}
+.rail{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:16px}
+.rail button{display:flex;flex-direction:column;gap:6px;text-align:start;background:none;border:0;padding:0;cursor:pointer}
+.rail canvas{display:block;width:100%;aspect-ratio:4/3;border-radius:8px;outline:3px solid transparent;outline-offset:3px;transition:outline-color .15s}
+.rail button[aria-current=true] canvas{outline-color:var(--orange)}
+.rail b{font-family:"Pixelify Sans",Rubik,sans-serif;font-size:22px;margin-top:6px}
+.rail span{color:var(--muted);font-size:15px;line-height:1.45}
+.rail em{font-style:normal;color:var(--orange);font-size:15px}
+.strips{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,384px);gap:clamp(24px,5vw,64px);align-items:start;margin-top:clamp(48px,8vw,88px)}
+@media(max-width:700px){.strips{grid-template-columns:minmax(0,1fr)}}
+.strips p{color:var(--muted);margin-top:12px;max-width:52ch}
+.strips p strong{color:var(--paper);font-weight:500}
+.strips img{display:block;width:100%;max-width:384px;justify-self:center;height:auto;image-rendering:pixelated;box-shadow:0 18px 40px -16px #000c}
+.foot{margin-top:clamp(40px,6vw,64px);font-size:14px;color:var(--muted)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(prefers-reduced-motion:reduce){#rot,#lcd,.rail canvas{transition:none}.leds i.blink{animation:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h1>DeskMonitor</h1>
+        <p class="lede">The desk screen, drawn by the firmware's own code on a sample week. Turn the knob, press it, press K0.</p>
+      </div>
+      <div class="scen" id="scen" aria-label="Pick a moment">
+        <button data-s="wed-before" aria-pressed="true"><b>Wed 3:12 PM</b><span>Before work</span></button>
+        <button data-s="wed-shift" aria-pressed="false"><b>Wed 7:40 PM</b><span>On shift, after dark</span></button>
+        <button data-s="sat-off" aria-pressed="false"><b>Sat 11:05 AM</b><span>Day off, raining</span></button>
+      </div>
+    </div>
+
+    <div class="rig">
+      <div class="board" id="board">
+        <i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i>
+        <div class="bezel">
+          <canvas id="lcd" width="320" height="240" role="img" aria-label="Screen"></canvas>
+          <div class="load" id="load">Loading frames…</div>
+        </div>
+        <div class="ctl">
+          <button id="knob" aria-label="Knob: drag or scroll to turn, click to press"><span id="rot"></span></button>
+          <div class="k0">
+            <button id="k0" aria-label="K0 button: click for the screen's action, hold to turn the screen off"><i></i></button>
+            <span class="silk">K0</span>
+          </div>
+        </div>
+        <div class="pins" aria-hidden="true" id="pins"></div>
+      </div>
+
+      <ul class="help">
+        <li><b>Turn the knob</b>Drag it round, scroll on it, or use ← and →. Each click of the knob is one screen.</li>
+        <li><b>Press the knob</b>Click it or press Enter to go back to Today.</li>
+        <li><b>K0</b>Click it or press Space for the screen's action. Hold it to turn the screen off; any press wakes it.</li>
+        <li class="note">Sample week of Dec 14 from the test emails. The weather is made up and the clock stands still. Printing here is pretend: on the board it stays off until it's been tried with the X6. After a minute untouched, the screen goes back to Today.</li>
+      </ul>
+
+      <div class="printer" aria-label="X6 printer">
+        <div class="paper" id="paper"><img src="strips.png" alt="Printed strips coming out of the printer"></div>
+        <div class="pbody"><span class="px">X6</span><span class="leds"><i id="ledBle"></i><i class="on"></i></span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="low">
+  <div class="wrap">
+    <h2>Five screens</h2>
+    <p class="sub">Pick one to turn the knob straight to it. Jumping several screens runs the quicker slide for each step, as the knob does when it's spun.</p>
+    <div class="rail" id="rail"></div>
+
+    <section class="strips">
+      <div>
+        <h2>What K0 prints</h2>
+        <p><strong>Next week's shifts once they're posted, otherwise this week's.</strong> Two strips, 384 dots wide: Mon–Wed and Thu–Sun, with a dashed line to cut on.</p>
+        <p>Each day is a column on a 6 AM to 3 AM scale, with the shift as a black bar and its start and end times beside it. Days off say OFF. A meeting is a dotted line marked MTG.</p>
+        <p>Printing only ever starts from a K0 press.</p>
+      </div>
+      <img src="strips.png" alt="Two printed strips for the week of Dec 14, one day per column, each shift a black bar on a 6 AM to 3 AM scale" width="384" height="866">
+    </section>
+
+    <p class="foot">Every frame on this page comes from the firmware's drawing code built for a PC (tools/host/simframes.cpp in the repository), so the screens, fonts and colours match what the board will show. The slide between screens is the firmware's transition, redone in the page.</p>
+  </div>
+</main>
+<p class="vh" aria-live="polite" id="live"></p>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const W = 320, H = 240;
+const CARD_ZOOM = 0.86, CORNER_R = 10, SPACING = Math.trunc(W * CARD_ZOOM) + 14;
+const TRANSITION_MS = 250, TRANSITION_FAST_MS = 140, TOAST_MS = 1800, HONK_MS = 1200;
+const IDLE_HOME_MS = 60000, IDLE_DIM_MS = 300000, K0_HOLD_MS = 800;
+const CONNECT_MS = 2500, PRINT_MS = 9000, DETENT_DEG = 18;
+const WHITE = '#fff1e8', DGREY = '#5f574f';
+const WIDGETS = [
+  {id: 'today', name: 'Today', text: "The clock, today's shift on a 6 AM to 3 AM bar, time until work or left on shift, any meeting, and the countdown to classes.", k0: 'K0 refreshes'},
+  {id: 'week', name: 'Week', text: 'Monday to Sunday shift bars like the week sticker, with today picked out and the total hours.', k0: "K0 shows next week once it's posted"},
+  {id: 'weather', name: 'Weather', text: 'Now, high and low, chance of rain, seven days ahead, sunrise and sunset.', k0: 'K0 refreshes'},
+  {id: 'drive', name: 'Drive', text: 'A pixel truck crossing the desert. The sky follows the real sunrise, sunset and weather.', k0: 'K0 honks'},
+  {id: 'print', name: 'Print', text: 'A preview of the strips the printer will make.', k0: 'K0 prints'},
+];
+const N = WIDGETS.length;
+const SCENES = {'wed-before': 'Wed 3:12 PM', 'wed-shift': 'Wed 7:40 PM', 'sat-off': 'Sat 11:05 AM'};
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+const canvas = (w = W, h = H) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; return [c, g]; };
+const [panel, pg] = canvas();   // the 320x240 panel
+const [cardA, ag] = canvas();
+const [cardB, bg] = canvas();
+const lcd = $('lcd');
+let lg = lcd.getContext('2d');
+
+const video = document.createElement('video');
+video.muted = true; video.loop = true; video.playsInline = true; video.preload = 'auto';
+video.setAttribute('playsinline', '');
+video.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:0;top:0';
+document.body.append(video);
+
+let man = null, sheet = null, overlays = null;
+let scenario = 'wed-before';
+const st = {
+  index: 0, pending: 0, trans: false, transTo: 0, transDir: 1, transStart: null, transDur: TRANSITION_MS,
+  toast: null, toastUntil: 0, honkUntil: 0, screenOn: true, dimmed: false, lastActivity: 0, wentHome: false,
+  print: 'idle', printAt: 0, printPct: 0,
+};
+
+// Pins along the bottom edge, as on the module's header.
+$('pins').innerHTML = 'GND VCC SCL SDA RES DC CS BLK A B PUSH K0'.split(' ').map(p => `<span><i></i><em>${p}</em></span>`).join('');
+
+// ---- Drawing --------------------------------------------------------------
+function tile(g, name) {
+  const i = man.stills[scenario][name];
+  g.drawImage(sheet, (i % man.cols) * W, Math.floor(i / man.cols) * H, W, H, 0, 0, W, H);
+}
+function overlay(g, name) {
+  const o = man.overlays[name];
+  g.drawImage(overlays, o.sx, o.sy, o.w, o.h, o.x, o.y, o.w, o.h);
+}
+function drawWidget(g, i, t) {
+  switch (WIDGETS[i].id) {
+    case 'today': return tile(g, 'today_' + (Math.floor(t / 500) % 2));
+    case 'week': return tile(g, 'week');
+    case 'weather': return tile(g, 'weather');
+    case 'drive':
+      if (video.readyState >= 2) g.drawImage(video, 0, 0, W, H);
+      else tile(g, 'drive_000');
+      if (t < st.honkUntil) overlay(g, 'honk');
+      return;
+    case 'print':
+      if (st.print === 'connecting') return tile(g, 'print_connecting');
+      if (st.print === 'printing') return tile(g, 'print_' + Math.floor(st.printPct / 10) * 10);
+      if (st.print === 'done') return tile(g, 'print_done');
+      return tile(g, 'print_idle_' + (Math.floor(t / 600) % 2));
+  }
+}
+
+// ---- Carousel, as in carousel.cpp ------------------------------------------
+const easeInOut = t => t <= 0 ? 0 : t >= 1 ? 1 : t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const mix = (a, b, t) => a + (b - a) * t;
+
+function pageDots(g, cx, cy, count, active) {
+  const gap = 12, x0 = cx - Math.trunc((count - 1) * gap / 2);
+  for (let i = 0; i < count; i++) {
+    g.fillStyle = i === active ? WHITE : DGREY;
+    if (i === active) g.fillRect(x0 + i * gap - 3, cy - 3, 6, 6);
+    else g.fillRect(x0 + i * gap - 2, cy - 2, 4, 4);
+  }
+}
+function compose(a, zA, xA, b, zB, xB, dot, showDots) {
+  pg.fillStyle = '#000';
+  pg.fillRect(0, 0, W, H);
+  for (const [c, z, x] of [[a, zA, xA], [b, zB, xB]]) {
+    if (!c) continue;
+    if (z > 0.999 && Math.abs(x - W / 2) < 0.5) { pg.drawImage(c, 0, 0); continue; }
+    const w = W * z, h = H * z, left = x - w / 2, top = H / 2 - h / 2;
+    if (left > W || left + w < 0) continue;
+    pg.drawImage(c, left, top, w, h);
+    // Round the corners by painting the background over them.
+    const x0 = Math.round(left), y0 = Math.round(top), x1 = Math.round(left + w), y1 = Math.round(top + h);
+    for (let dy = 0; dy < CORNER_R; dy++) {
+      const yy = CORNER_R - dy - 0.5;
+      const inset = Math.ceil(CORNER_R - Math.sqrt(CORNER_R * CORNER_R - yy * yy));
+      if (inset <= 0) continue;
+      pg.fillRect(x0, y0 + dy, inset, 1);
+      pg.fillRect(x1 - inset, y0 + dy, inset, 1);
+      pg.fillRect(x0, y1 - 1 - dy, inset, 1);
+      pg.fillRect(x1 - inset, y1 - 1 - dy, inset, 1);
+    }
+  }
+  if (showDots) pageDots(pg, W / 2, H - 8, N, dot);
+}
+// 0-0.3: A zooms out. 0.3-0.7: A slides away as B slides in. 0.7-1: B zooms in.
+function transitionFrame(t, from, to, dir) {
+  const mid = W / 2;
+  if (t < 0.3) {
+    compose(cardA, mix(1, CARD_ZOOM, easeInOut(t / 0.3)), mid, null, 0, 0, from, true);
+  } else if (t < 0.7) {
+    const s = easeInOut((t - 0.3) / 0.4);
+    compose(cardA, CARD_ZOOM, mid - dir * s * SPACING, cardB, CARD_ZOOM, mid + dir * (1 - s) * SPACING, s < 0.5 ? from : to, true);
+  } else {
+    const z = mix(CARD_ZOOM, 1, easeInOut((t - 0.7) / 0.3));
+    compose(cardB, z, mid, null, 0, 0, to, z < 0.999);
+  }
+}
+function startTransition(t, to, dir, dur) {
+  drawWidget(ag, st.index, t);
+  drawWidget(bg, to, t);
+  Object.assign(st, {transTo: to, transDir: dir, transStart: t, transDur: reduce.matches ? 1 : dur, trans: true});
+}
+function goTo(i) {
+  st.pending = 0;
+  if (i === st.index && !st.trans) return;
+  Object.assign(st, {transTo: i, transDir: i < st.index ? -1 : 1, transStart: null, trans: true});
+}
+function tick(t) {
+  if (!st.trans && st.pending) {
+    const dir = st.pending > 0 ? 1 : -1;
+    st.pending -= dir;
+    startTransition(t, (st.index + dir + N) % N, dir, st.pending ? TRANSITION_FAST_MS : TRANSITION_MS);
+  } else if (st.trans && st.transStart === null) {
+    startTransition(t, st.transTo, st.transDir, TRANSITION_MS);
+  }
+  if (st.trans) {
+    const p = (t - st.transStart) / st.transDur;
+    if (p >= 1) { st.trans = false; st.index = st.transTo; }
+    else return transitionFrame(p, st.index, st.transTo, st.transDir);
+  }
+  drawWidget(pg, st.index, t);
+  if (st.toast && t < st.toastUntil) overlay(pg, 'toast_' + st.toast);
+}
+
+// ---- Input, as in loop() ---------------------------------------------------
+function input(steps, ev) {
+  const t = performance.now();
+  if (steps || ev) {
+    st.lastActivity = t;
+    st.wentHome = false;
+    if (!st.screenOn) {
+      // Screen off: only a button press turns it back on.
+      if (ev) { st.screenOn = true; st.dimmed = false; }
+      return;
+    }
+    if (st.dimmed) { st.dimmed = false; return; }  // the first touch after dimming only wakes
+  }
+  if (steps) st.pending += steps;
+  if (ev === 'press') goTo(0);
+  else if (ev === 'k0') action(t);
+  else if (ev === 'hold') st.screenOn = false;
+}
+function toast(name, t) { st.toast = name; st.toastUntil = t + TOAST_MS; }
+function action(t) {
+  switch (WIDGETS[st.index].id) {
+    case 'today': case 'weather': return toast('refresh', t);
+    case 'week': return toast('nextweek', t);
+    case 'drive': st.honkUntil = t + HONK_MS; return;
+    case 'print':
+      if (st.print === 'connecting' || st.print === 'printing') return toast('already', t);
+      toast('printing', t);
+      Object.assign(st, {print: 'connecting', printAt: t, printPct: 0});
+  }
+}
+function printTick(t) {
+  if (st.print === 'connecting' && t - st.printAt > CONNECT_MS) Object.assign(st, {print: 'printing', printAt: t});
+  if (st.print === 'printing') {
+    st.printPct = Math.min(100, (t - st.printAt) / PRINT_MS * 100);
+    if (st.printPct >= 100) st.print = 'done';
+  }
+  const paper = $('paper');
+  const frac = st.print === 'printing' ? st.printPct / 100 : st.print === 'done' ? 1 : 0;
+  paper.style.height = (frac * paper.clientWidth * 866 / 384).toFixed(1) + 'px';
+  const led = $('ledBle');
+  led.className = st.print === 'connecting' ? 'ble blink' : st.print === 'printing' ? 'ble' : '';
+}
+
+// Knob: drag round, wheel, arrow keys. A click without a drag is a press.
+const knob = $('knob'), rot = $('rot');
+let knobDeg = 0, drag = null, wheel = 0;
+const setKnob = extra => rot.style.setProperty('--a', (knobDeg + extra) + 'deg');
+function turn(dir) { knobDeg += dir * DETENT_DEG; setKnob(drag ? drag.acc : 0); input(dir, null); }
+knob.addEventListener('pointerdown', e => {
+  knob.setPointerCapture(e.pointerId);
+  const r = knob.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  drag = {cx, cy, a: Math.atan2(e.clientY - cy, e.clientX - cx) * 180 / Math.PI, acc: 0, x: e.clientX, y: e.clientY, moved: false};
+  knob.classList.add('grab');
+});
+knob.addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) drag.moved = true;
+  const dx = e.clientX - drag.cx, dy = e.clientY - drag.cy;
+  if (Math.hypot(dx, dy) < 8) return;
+  const a = Math.atan2(dy, dx) * 180 / Math.PI;
+  drag.acc += ((a - drag.a + 540) % 360) - 180;
+  drag.a = a;
+  while (drag.acc >= DETENT_DEG) { drag.acc -= DETENT_DEG; turn(1); }
+  while (drag.acc <= -DETENT_DEG) { drag.acc += DETENT_DEG; turn(-1); }
+  setKnob(drag.acc);
+});
+const endDrag = press => {
+  if (!drag) return;
+  const moved = drag.moved;
+  drag = null;
+  knob.classList.remove('grab');
+  setKnob(0);
+  if (press && !moved) input(0, 'press');
+};
+knob.addEventListener('pointerup', () => endDrag(true));
+knob.addEventListener('pointercancel', () => endDrag(false));
+knob.addEventListener('wheel', e => {
+  e.preventDefault();
+  wheel += (e.deltaY + e.deltaX) * (e.deltaMode ? 16 : 1);
+  while (wheel >= 50) { wheel -= 50; turn(1); }
+  while (wheel <= -50) { wheel += 50; turn(-1); }
+}, {passive: false});
+
+// K0: press on release, hold for the screen.
+const k0 = $('k0');
+let k0Timer = 0, k0Held = false, k0Down = false;
+function k0Press() {
+  if (k0Down) return;
+  k0Down = true; k0Held = false;
+  k0.classList.add('down');
+  k0Timer = setTimeout(() => { k0Held = true; input(0, 'hold'); }, K0_HOLD_MS);
+}
+function k0Release(cancel) {
+  if (!k0Down) return;
+  k0Down = false;
+  k0.classList.remove('down');
+  clearTimeout(k0Timer);
+  if (!k0Held && !cancel) input(0, 'k0');
+}
+k0.addEventListener('pointerdown', e => { k0.setPointerCapture(e.pointerId); k0Press(); });
+k0.addEventListener('pointerup', () => k0Release(false));
+k0.addEventListener('pointercancel', () => k0Release(true));
+
+addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.target.closest && e.target.closest('#scen, #rail')) return;
+  const k = e.key;
+  if (k === 'ArrowRight') turn(1);
+  else if (k === 'ArrowLeft') turn(-1);
+  else if (k === 'Enter') { if (!e.repeat) input(0, 'press'); }
+  else if (k === ' ' || k === 'k' || k === 'K') { if (!e.repeat) k0Press(); }
+  else return;
+  e.preventDefault();
+});
+addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'k' || e.key === 'K') k0Release(false); });
+
+// Scenario picker and the rail of screens.
+$('scen').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b) setScenario(b.dataset.s);
+});
+$('rail').innerHTML = WIDGETS.map((w, i) => `<button data-i="${i}" aria-current="${i === 0}"><canvas width="${W}" height="${H}"></canvas><b>${w.name}</b><span>${w.text}</span><em>${w.k0}</em></button>`).join('');
+$('rail').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const base = (st.trans ? st.transTo : st.index) + st.pending;
+  const delta = Number(b.dataset.i) - base;
+  if (!delta) return;
+  knobDeg += delta * DETENT_DEG;
+  setKnob(0);
+  input(delta, null);
+  $('board').scrollIntoView({block: 'nearest', behavior: reduce.matches ? 'auto' : 'smooth'});
+});
+function drawRail() {
+  const first = {today: 'today_0', week: 'week', weather: 'weather', drive: 'drive_000', print: 'print_idle_0'};
+  document.querySelectorAll('#rail canvas').forEach((c, i) => tile(c.getContext('2d'), first[WIDGETS[i].id]));
+}
+function setScenario(s) {
+  scenario = s;
+  document.querySelectorAll('#scen button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === s));
+  Object.assign(st, {print: 'idle', printPct: 0, toast: null, honkUntil: 0, lastActivity: performance.now(), wentHome: false});
+  if (man) {
+    video.src = man.videos[s];
+    playVideo();
+    drawRail();
+  }
+}
+function playVideo() {
+  if (reduce.matches) { video.pause(); return; }
+  video.play().catch(() => {});
+}
+addEventListener('pointerdown', () => { if (video.paused && !reduce.matches) playVideo(); }, {once: true});
+
+// ---- Main loop ---------------------------------------------------------------
+let shown = -1;
+function present() {
+  const k = Math.max(1, Math.ceil(lcd.clientWidth * (devicePixelRatio || 1) / W));
+  if (lcd.width !== W * k) { lcd.width = W * k; lcd.height = H * k; lg = lcd.getContext('2d'); }
+  lg.imageSmoothingEnabled = false;
+  if (st.screenOn) lg.drawImage(panel, 0, 0, lcd.width, lcd.height);
+  else { lg.fillStyle = '#000'; lg.fillRect(0, 0, lcd.width, lcd.height); }
+  lcd.classList.toggle('dim', st.dimmed && st.screenOn);
+  const now = st.trans ? st.transTo : st.index;
+  if (now !== shown) {
+    shown = now;
+    document.querySelectorAll('#rail button').forEach((b, i) => b.setAttribute('aria-current', i === now));
+    lcd.setAttribute('aria-label', `Screen showing ${WIDGETS[now].name}, ${SCENES[scenario]}`);
+    $('live').textContent = WIDGETS[now].name;
+  }
+}
+function frame() {
+  const t = performance.now();
+  printTick(t);
+  const idle = t - st.lastActivity;
+  if (!st.wentHome && idle > IDLE_HOME_MS) { st.wentHome = true; if (st.index !== 0) goTo(0); }
+  if (st.screenOn && !st.dimmed && idle > IDLE_DIM_MS) st.dimmed = true;
+  if (st.screenOn) tick(t);
+  present();
+  requestAnimationFrame(frame);
+}
+
+const loadImage = src => new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => fail(new Error(src)); i.src = src; });
+async function start(saved) {
+  if (saved && SCENES[saved.scenario]) scenario = saved.scenario;
+  if (saved && Number.isInteger(saved.index) && saved.index >= 0 && saved.index < N) st.index = saved.index;
+  try {
+    man = await (await fetch('manifest.json')).json();
+    [sheet, overlays] = await Promise.all([loadImage('sheet.png'), loadImage('overlays.png')]);
+  } catch (err) {
+    $('load').textContent = "The screen's frames didn't load. Try reloading the page.";
+    return;
+  }
+  $('load').remove();
+  setScenario(scenario);
+  st.lastActivity = performance.now();
+  requestAnimationFrame(frame);
+}
+reduce.addEventListener('change', () => playVideo());
+window.claude?.hot?.snapshot?.(() => ({scenario, index: st.trans ? st.transTo : st.index}));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

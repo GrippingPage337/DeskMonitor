@@ -3,3 +3,4 @@ firmware/DeskMonitor/secrets.h
 build/
 .pio/
 *.png.tmp
+tools/sim/out/

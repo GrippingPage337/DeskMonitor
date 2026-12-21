@@ -33,12 +33,20 @@ UI_OBJ   := $(addprefix $(BUILD)/fw_,$(FW_UI:.cpp=.o))
 LGFX_OBJ := $(addprefix $(BUILD)/lgfx_,$(notdir $(LGFX_SRC:.cpp=.o))) \
             $(addprefix $(BUILD)/lgfxc_,$(notdir $(LGFX_C:.c=.o)))
 
-.PHONY: test preview clean
+.PHONY: test preview sim clean
 test: $(BUILD)/tests
 	./$(BUILD)/tests fixtures/payload.json
 
 preview: $(BUILD)/preview
 	./$(BUILD)/preview fixtures/payload.json ../../docs/previews
+
+# Frames for the web simulator (tools/sim). Written to build/frames, then packed.
+sim: $(BUILD)/simframes
+	./$(BUILD)/simframes fixtures/payload.json $(BUILD)/frames
+	python3 ../sim/pack.py $(BUILD)/frames ../sim/out && cp ../sim/index.html ../sim/out/
+
+$(BUILD)/simframes: simframes.cpp host.h $(PURE_OBJ) $(UI_OBJ) $(LGFX_OBJ) | $(BUILD)
+	$(CXX) $(CXXFLAGS) -o $@ simframes.cpp $(PURE_OBJ) $(UI_OBJ) $(LGFX_OBJ) -lpthread
 
 $(BUILD)/tests: tests.cpp host.h $(PURE_OBJ) | $(BUILD)
 	$(CXX) $(CXXFLAGS) -o $@ tests.cpp $(PURE_OBJ)

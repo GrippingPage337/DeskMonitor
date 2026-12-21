@@ -135,5 +135,8 @@ On Linux, with LovyanGFX and ArduinoJson in an Arduino libraries folder:
 cd tools/host
 make test    LIBS=~/Arduino/libraries   # 49 checks: time, payload, schedule status, printer packets
 make preview LIBS=~/Arduino/libraries   # writes docs/previews/*.png
+make sim     LIBS=~/Arduino/libraries   # frames for the web simulator, into tools/sim/out (needs Pillow and ffmpeg)
 node make_fixture.js                    # rebuilds fixtures/payload.json from the backend code
 ```
+
+To try the simulator locally, serve `tools/sim/out` after `make sim` (for example `python3 -m http.server`). It plays the frames in a mock-up of the board: the knob, K0 and the X6 printer.
