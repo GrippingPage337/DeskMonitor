@@ -15,15 +15,18 @@ About the owner: lives in Tempe, AZ (Arizona time, no daylight saving). Works ir
 
 ## Status at a glance
 
+Updated Dec 21, 2026, after the first code session. Still **untested on hardware**.
+
 | Area | Status |
 |---|---|
 | Planner system and strip design | Done (mockups) |
-| Schedule emails | Format documented with real samples. Parser not written |
-| Printer protocol | Researched, checksum verified. No code yet |
-| Backend (Google Apps Script) | Designed and approved. Not written |
-| Firmware | Design decisions only. **No code written** |
-| Build toolchain | Partly working in a cloud sandbox (see the last section) |
-| This repo | Created. Empty except this file |
+| Schedule emails | Parser written and tested against the December weeks |
+| Printer protocol | Packet code written; CRC tested against all six vectors. BLE client written but **off** (`ENABLE_PRINTER 0`) until tested |
+| Backend (Google Apps Script) | Written (`backend/`), 17 Node tests pass. Not deployed yet |
+| Firmware | All five widgets, carousel, input, Wi-Fi/NTP/HTTPS/OTA written (`firmware/DeskMonitor/`) |
+| Build toolchain | arduino-cli works in the cloud sandbox. Compiles on esp32 core 3.3.13 and 4.0.0, printer on and off |
+| Host previews and tests | `tools/host`: 49 checks pass; PNG previews in `docs/previews` |
+| README | Wiring, IDE setup, Apps Script deploy, first-boot checklist |
 
 ## Done so far
 
@@ -33,6 +36,20 @@ About the owner: lives in Tempe, AZ (Arizona time, no daylight saving). Works ir
 - **Identified the printer and researched its Bluetooth protocol.** The checksum algorithm is confirmed against six known packets.
 - **Chose the display module and the architecture** (see Decisions).
 - **Connected this repo.**
+
+## Built on Dec 21: choices to review
+
+These came up while writing the code. None changes an approved decision, but the owner may want a say.
+
+- **Root certificates.** The current Mozilla bundle (Dec 3, 2026) no longer has GTS Root R2 or GlobalSign Root CA, so `certs.h` holds GTS Root R1, R3 and R4 only. Google's RSA chains end at R1 and its ECDSA chains at R3/R4. If the TLS fetch fails on Dec 28, check this first.
+- **Sprites without PSRAM** are 8-bit *palette* sprites holding the exact PICO-8 colours, not RGB332, so both modes look identical. With PSRAM they're 16-bit, as decided. Both modes compose transition frames in 30-row bands, double-buffered so drawing overlaps the SPI transfer.
+- **Memory without PSRAM is tight:** two 77 KB cards and two 19 KB bands. The Print preview briefly needs another 42 KB, and BLE printing needs more. If a no-PSRAM board runs out, the first thing to cut is printing while Wi-Fi is busy.
+- **Backend JSON** adds `weeks` (the Mondays the emails cover), so the board knows when next week is posted, and an optional `note` on a shift for odd cell text such as "VAC".
+- **Today's "free time"** is the time until work minus `PREP_MINUTES` (30) for getting ready and driving. The status turns orange under 2 h and red inside the prep window.
+- **Drive's K0** honks (a speech bubble). The plan gave Drive no action.
+- **Print** prints next week once it's posted, otherwise this week. It prints both strips in one 866-row job. The week summary sticker isn't printed yet.
+- **Meetings on strips:** a dotted line across the box and "MTG" with the time in the label column. The design didn't show meetings.
+- **Strip fonts:** FreeSansBold 9pt, scaled to 0.72–0.8 for the 10–11 px labels in the design. Check legibility on real sticker paper.
 
 ## Hardware
 
@@ -231,22 +248,22 @@ WMO codes:
 
 ## To do, in order
 
-### Before Dec 28 (no hardware needed)
-1. **Apps Script backend:** `backend/Code.gs` and `appsscript.json`, plus Node tests for the parser using the sample emails above.
-2. **Firmware.** Build the sketch skeleton with:
+### Before Dec 28 (no hardware needed): done Dec 21
+1. Done: **Apps Script backend:** `backend/Code.gs` and `appsscript.json`, plus Node tests for the parser using the sample emails above.
+2. Done: **Firmware.** Build the sketch skeleton with:
    - `config.h` for pins, display driver and location.
    - `secrets.example.h` for Wi-Fi, backend URL, key and OTA password.
    - Display init, encoder handling, the carousel with transitions, data fetching, and the five widgets.
-3. **Get it compiling** for esp32 core 3.x and 4.0.
-4. **Host previews:** compile the widget drawing code on a PC (LovyanGFX sprites work off-device) and save PNGs to check layouts.
-5. **Printer module:** a strip renderer (1-bit sprite to rows) and a NimBLE client, disabled behind a flag until it's tested.
-6. **README:**
+3. Done: **Get it compiling** for esp32 core 3.x and 4.0.
+4. Done: **Host previews:** compile the widget drawing code on a PC (LovyanGFX sprites work off-device) and save PNGs to check layouts.
+5. Done: **Printer module:** a strip renderer (1-bit sprite to rows) and a NimBLE client, disabled behind a flag until it's tested.
+6. Done: **README:**
    - Wiring.
    - Arduino IDE setup: board "ESP32S3 Dev Module", PSRAM and partition options, and libraries.
    - Apps Script deploy steps.
    - A first-boot checklist.
 
-### Dec 28 (with hardware)
+### Dec 28 (with hardware): follow the README's first-boot checklist
 7. Read the board marking (flash and PSRAM) and the display driver. Wire everything, flash a display test, and fix driver, rotation, colors or inversion.
 8. Check encoder direction, steps per detent, and both buttons.
 9. Deploy the Apps Script, put the URL and key in `secrets.h`, and confirm data shows up.
@@ -266,7 +283,8 @@ WMO codes:
 
 ## Notes for a cloud code environment
 
-- The PlatformIO registry may be blocked in a sandbox. The **pioarduino** platform (`https://github.com/pioarduino/platform-espressif32/releases/download/stable/platform-espressif32.zip`, v61.04.00 = Arduino core 4.0.0 with xtensa GCC 15.2) downloads its framework and toolchain from GitHub.
-- pioarduino's `builder/penv_setup.py` (`_setup_certifi_env`) overwrites `SSL_CERT_FILE` and `REQUESTS_CA_BUNDLE` with certifi's bundle. That breaks TLS behind a proxy that needs its own CA, so patch it locally to keep an existing bundle.
-- **Where it stopped:** the Arduino core, libs and xtensa toolchain downloaded. Then PlatformIO asked for `platformio/tool-scons` from its own registry, and that failed. Nothing has been compiled yet.
+- **Use arduino-cli, not PlatformIO.** The arduino-cli release from GitHub, Espressif's board index (`https://espressif.github.io/arduino-esp32/package_esp32_index.json`) and the Arduino library index all download fine through the sandbox proxy. Only one esp32 core version is installed at a time; `arduino-cli core install esp32:esp32@<version>` swaps it.
+- Compile with a copy of the sketch that has `secrets.h` made from `secrets.example.h`:
+  `arduino-cli compile -b "esp32:esp32:esp32s3:PSRAM=opi,PartitionScheme=min_spiffs,CDCOnBoot=cdc" firmware/DeskMonitor`
+- Host tests and previews: `make -C tools/host test preview LIBS=<arduino libraries folder>` (no SDL needed; it builds LovyanGFX with `LGFX_LINUX_FB` and only uses sprites).
 - On the owner's laptop none of this matters. The Arduino IDE (or a local code chat) can compile and upload over USB directly.
