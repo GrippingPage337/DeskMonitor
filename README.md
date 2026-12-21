@@ -19,7 +19,9 @@ These are rendered on a PC by the same drawing code the board runs, from the rea
 | `backend/` | Google Apps Script web app. It reads the schedule emails from Gmail, gets the Tempe forecast, and returns compact JSON. Node tests in `backend/test`. |
 | `firmware/DeskMonitor/` | The Arduino sketch. Open `DeskMonitor.ino` in the Arduino IDE. |
 | `tools/host/` | Builds the firmware's drawing and data code on Linux, to run tests and render the previews. You don't need it to flash the board. |
-| `docs/previews/` | The rendered previews. |
+| `tools/sim/` | A web simulator of the board, built from the firmware's own frames by `make sim`. |
+| `case/` | A parametric 3D-printed case (OpenSCAD) with the screen tilted toward you. See [case/README.md](case/README.md). |
+| `docs/previews/`, `docs/case/` | The rendered previews of the screens and the case. |
 
 ## Controls
 
