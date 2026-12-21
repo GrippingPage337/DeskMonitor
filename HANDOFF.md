@@ -54,7 +54,7 @@ These came up while writing the code. None changes an approved decision, but the
 ## Hardware
 
 ### ESP32-S3
-- A generic ESP32-S3 dev board. **Flash size and PSRAM are unknown.** Check the module marking (for example, N16R8 means 16 MB flash and 8 MB PSRAM).
+- A generic ESP32-S3 dev board. The owner read the module marking on Dec 21: **N16R8**, so 16 MB flash and 8 MB octal PSRAM. In Arduino IDE use Flash Size 16MB and PSRAM "OPI PSRAM".
 - It currently runs the owner's `SuburbanOBD` sketch, which is saved on the laptop. Flashing DeskMonitor replaces it.
 
 ### Display module (~$6, AliExpress)
