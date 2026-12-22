@@ -53,6 +53,10 @@
 #define IDLE_DIM_MS (5UL * 60 * 1000)  // dim the backlight
 #define BACKLIGHT_FULL 255
 #define BACKLIGHT_DIM 25
+#define BACKLIGHT_ACTIVE_LOW 0  // set only if a LOW on BLK turns the light on
+#define KEEP_DRIVE_IDLE 1       // leave Drive in view when selected, still dim after 5 min
+#define REMEMBER_DARK 1         // stay dark after a dock power cycle
+#define USB_CONTROLS 1          // serial input over the same USB cable; never prints
 
 #define TRANSITION_MS 250
 #define TRANSITION_FAST_MS 140  // when the knob is still turning

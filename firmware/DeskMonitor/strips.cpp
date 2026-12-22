@@ -106,6 +106,13 @@ void renderStrip(LovyanGFX& g, int x, int y, int h, const AppData& d, int32_t da
     }
   }
 
+  // Mark a finish on the next calendar day without widening the label.
+  const Shift* shift = shiftOn(d, day);
+  if (shift && !shift->off && shift->e >= 1440) {
+    font(g, 0.72f);
+    g.setTextDatum(textdatum_t::baseline_left);
+    g.drawString("+1", x + 47, y + 14);
+  }
   // The box.
   const int bx = x + 40, bw = 30;
   g.drawRect(bx, axisTop, bw, axis, INK);

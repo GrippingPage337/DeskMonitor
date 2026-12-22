@@ -57,4 +57,4 @@ class LGFX : public lgfx::LGFX_Device {
 
 // Backlight with analogWrite (works the same on esp32 core 3.x and 4.0;
 // the ledc API changed in 3.0).
-inline void setBacklight(uint8_t level) { analogWrite(PIN_TFT_BLK, level); }
+inline void setBacklight(uint8_t level) { analogWrite(PIN_TFT_BLK, BACKLIGHT_ACTIVE_LOW ? 255 - level : level); }

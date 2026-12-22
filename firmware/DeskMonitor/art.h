@@ -4,14 +4,16 @@
 
 namespace art {
 
-// 2001 Chevy Suburban, side view, facing right. 'd' is the body colour (remapped).
+// 2001 Chevy Suburban, side view, facing right. '6' is the body colour (remapped).
+// 74px wheelbase, low rails, dark rear glass, vent visors and black steps from the owner's photos.
 extern const char* const SUBURBAN[];
-constexpr int SUBURBAN_H = 25;
-constexpr int SUBURBAN_BODY = 0xd;
+constexpr int SUBURBAN_W = 125;
+constexpr int SUBURBAN_H = 44;
+constexpr int SUBURBAN_BODY = 6;
 // Wheel centres in art pixels (for spinning hub caps).
-constexpr int SUBURBAN_WHEEL_Y = 19;
-constexpr int SUBURBAN_WHEEL_X1 = 11;
-constexpr int SUBURBAN_WHEEL_X2 = 46;
+constexpr int SUBURBAN_WHEEL_Y = 34;
+constexpr int SUBURBAN_WHEEL_X1 = 25;
+constexpr int SUBURBAN_WHEEL_X2 = 99;
 
 extern const char* const SAGUARO[];
 constexpr int SAGUARO_H = 20;

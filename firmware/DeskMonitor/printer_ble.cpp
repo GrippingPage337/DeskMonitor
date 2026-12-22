@@ -89,7 +89,8 @@ const NimBLEAdvertisedDevice* findPrinter() {
   NimBLEScanResults res = scan->getResults(6000, false);
   for (int i = 0; i < res.getCount(); i++) {
     const NimBLEAdvertisedDevice* d = res.getDevice(i);
-    if (d->isAdvertisingService(SERVICE_UUID) || d->getName() == PRINTER_NAME) return d;
+    // A nearby printer with the same service may belong to somebody else.
+    if (d && d->getName() == PRINTER_NAME) return d;
   }
   return nullptr;
 }
@@ -150,8 +151,11 @@ void job(void*) {
 
   if (!fail) {
     client = NimBLEDevice::createClient();
-    client->setConnectTimeout(8000);
-    if (!client->connect(dev)) fail = "Couldn't connect";
+    if (!client) fail = "No BLE client";
+    else {
+      client->setConnectTimeout(8000);
+      if (!client->connect(dev)) fail = "Couldn't connect";
+    }
   }
   NimBLERemoteCharacteristic* wr = nullptr;
   if (!fail) {
@@ -199,7 +203,7 @@ void begin() {
 }
 
 bool start(const AppData& d, int32_t monday) {
-  if (running) return false;
+  if (running || !weekReady(d, monday)) return false;
   jobData = d;
   jobMonday = monday;
   running = true;

@@ -39,12 +39,17 @@ bool parsePayload(const char* json, size_t len, AppData& out, char* err, size_t 
     if (d.nShifts >= sizeof(d.shifts) / sizeof(d.shifts[0])) break;
     int32_t day = parseDate(s["d"] | "");
     if (day == INT32_MIN) continue;
+    // Unknown or malformed rows stay missing. Only an explicit off flag
+    // may appear as OFF, and a partial week cannot be printed.
+    const bool off = s["off"] | false;
+    if (!off && (!s["s"].is<int>() || !s["e"].is<int>())) continue;
+    int start = s["s"] | 0, end = s["e"] | 0;
+    if (!off && (start < 0 || start >= 1440 || end <= start || end >= start + 1440)) continue;
     Shift& sh = d.shifts[d.nShifts++];
     sh.day = day;
-    sh.off = s["off"] | false;
-    sh.s = s["s"] | 0;
-    sh.e = s["e"] | 0;
-    if (!sh.off && sh.e <= sh.s) sh.off = true;  // malformed times: show it as a day off
+    sh.off = off;
+    sh.s = start;
+    sh.e = end;
     copyStr(sh.note, sizeof(sh.note), s["note"] | "");
   }
 

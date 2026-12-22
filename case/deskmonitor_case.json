@@ -1,0 +1,7 @@
+{
+ "fileFormatVersion":"1",
+ "parameterSets":{"EC11 left header - estimated fit only":{
+  "pcb_w":"90.8","pcb_h":"43.5","header_edge":"left","active":"[9.6,3.4,48.96,36.72]",
+  "enc":"[79.5,31.3]","k0":"[79.5,12.6]","glass":"[6.5,0.4,60.3,42.7]","clamp_y":"[3.6,39.9]","chin":"25"
+ }}
+}

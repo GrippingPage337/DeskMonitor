@@ -138,7 +138,7 @@ static void drawStatus(LovyanGFX& g, const Context& c) {
         formatNext(ws.next, c.now, detail, sizeof(detail));
         break;
       default:
-        snprintf(line, sizeof(line), "Not on the schedule");
+        snprintf(line, sizeof(line), "Schedule pending");
         color = LGREY;
         formatNext(ws.next, c.now, detail, sizeof(detail));
         break;

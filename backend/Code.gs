@@ -78,14 +78,36 @@ function buildPayload(now) {
   };
 }
 
+// Use the Advanced Gmail service with gmail.readonly. GmailApp.search would
+// require the broader https://mail.google.com/ scope. Only open matching
+// messages. Do not traverse replies or read attachments from a whole thread.
+function scheduleBody(root) {
+  var html = null, plain = null;
+  function visit(part) {
+    if (!part || part.filename) return;
+    var data = part.body && part.body.data;
+    if (data && part.mimeType === 'text/html' && !html) html = data;
+    if (data && part.mimeType === 'text/plain' && !plain) plain = data;
+    (part.parts || []).forEach(visit);
+  }
+  visit(root);
+  if (!html && !plain) return '';
+  return Utilities.newBlob(Utilities.base64DecodeWebSafe(html || plain)).getDataAsString('UTF-8');
+}
+
 function loadSchedule(now) {
   var query = 'from:' + CONFIG.sender + ' subject:Schedule newer_than:' + CONFIG.searchDays + 'd';
-  var threads = GmailApp.search(query, 0, 50);
+  var hits = Gmail.Users.Messages.list('me', { q: query, maxResults: 50 });
+  if (hits.nextPageToken) throw new Error('narrow the schedule filter');
   var emails = [];
-  threads.forEach(function (thread) {
-    thread.getMessages().forEach(function (msg) {
-      emails.push({ subject: msg.getSubject(), html: msg.getBody(), date: msg.getDate().getTime() });
-    });
+  (hits.messages || []).forEach(function (ref) {
+    var msg = Gmail.Users.Messages.get('me', ref.id, { format: 'full' });
+    var headers = {};
+    (msg.payload.headers || []).forEach(function (h) { headers[h.name.toLowerCase()] = h.value; });
+    var sender = headers.from || '';
+    var address = (sender.match(/<([^>]+)>/) || [null, sender])[1].trim().toLowerCase();
+    if (address !== CONFIG.sender.toLowerCase() || !parseSubject(headers.subject)) return;
+    emails.push({ subject: headers.subject, html: scheduleBody(msg.payload), date: Number(msg.internalDate) });
   });
   var today = localDateString(now, CONFIG.utcOffsetMinutes);
   return mergeSchedules(emails, today);
@@ -166,13 +188,15 @@ function to24(hour, minute, ap) {
   return h * 60 + minute;
 }
 
-/** "06:00pm-11:30pm" -> {s:1080, e:1410}. Ends at or before the start roll past midnight. */
+/** "06:00pm-11:30pm" -> {s:1080, e:1410}. Earlier ends roll past midnight. Equal times need review. */
 function parseTimeRange(text) {
   var m = TIME_RANGE_RE.exec(text);
   if (!m) return null;
+  if (+m[1] < 1 || +m[1] > 12 || +m[4] < 1 || +m[4] > 12 || +m[2] > 59 || +m[5] > 59) return null;
   var s = to24(+m[1], +m[2], m[3]);
   var e = to24(+m[4], +m[5], m[6]);
-  if (e <= s) e += 1440;
+  if (e === s) return null;
+  if (e < s) e += 1440;
   return { s: s, e: e, match: m[0] };
 }
 
@@ -221,16 +245,18 @@ function resolveDate(month, day, range) {
 
 /** Turns one day's cell text into a shift record. */
 function interpretCell(date, cellText) {
-  var text = cellText.replace(/\s+/g, ' ').trim();
+  var text = cellText.replace(/&[nm]dash;|[–—]/gi, '-').replace(/\s+/g, ' ').trim();
   var t = parseTimeRange(text);
   if (t) {
     var rec = { d: date, s: t.s, e: t.e };
     var rest = text.replace(t.match, '').replace(/^[\s,;:-]+|[\s,;:-]+$/g, '');
+    if (TIME_RANGE_RE.test(rest)) return { d: date, note: 'CHECK' };
     if (rest) rec.note = rest.slice(0, 32);
     return rec;
   }
-  if (/^off$/i.test(text) || text === '') return { d: date, off: true };
-  return { d: date, off: true, note: text.slice(0, 32) };
+  if (/^off$/i.test(text)) return { d: date, off: true };
+  if (/^vac$/i.test(text)) return { d: date, off: true, note: text };
+  return { d: date, note: 'CHECK' };
 }
 
 function parseMeetings(text) {
@@ -253,7 +279,7 @@ function parseMeetings(text) {
  */
 function parseScheduleEmail(subject, html) {
   var range = parseSubject(subject);
-  if (!range) return null;
+  if (!range || weekdayIndex(range.start) !== 0 || addDays(range.start, 6) !== range.end) return null;
 
   var days = [];
   var seen = {};
@@ -266,8 +292,9 @@ function parseScheduleEmail(subject, html) {
     var hm = /^(MON|TUE|WED|THU|FRI|SAT|SUN)\w*:?\s*(\d{1,2})\/(\d{1,2})/i.exec(head);
     if (!hm) continue;
     var date = resolveDate(+hm[2], +hm[3], range);
-    if (seen[date]) continue;
-    seen[date] = true;
+    if (date !== addDays(range.start, DAY_NAMES.indexOf(hm[1].toUpperCase()))) continue;
+    if (seen[date]) { days[seen[date] - 1] = { d: date, note: 'CHECK' }; continue; }
+    seen[date] = days.length + 1;
     days.push(interpretCell(date, stripTags(m[2])));
   }
 
@@ -278,8 +305,9 @@ function parseScheduleEmail(subject, html) {
     var textRe = /\b(MON|TUE|WED|THU|FRI|SAT|SUN):\s*(\d{1,2})\/(\d{1,2})\s+(OFF|\d{1,2}:\d{2}\s*[ap]m\s*-\s*\d{1,2}:\d{2}\s*[ap]m)/gi;
     while ((m = textRe.exec(text)) !== null) {
       var d2 = resolveDate(+m[2], +m[3], range);
-      if (seen[d2]) continue;
-      seen[d2] = true;
+      if (d2 !== addDays(range.start, DAY_NAMES.indexOf(m[1].toUpperCase()))) continue;
+      if (seen[d2]) { days[seen[d2] - 1] = { d: d2, note: 'CHECK' }; continue; }
+      seen[d2] = days.length + 1;
       days.push(interpretCell(d2, m[4]));
     }
   }
@@ -298,7 +326,7 @@ function mergeSchedules(emails, today) {
   var byWeek = {};
   emails.forEach(function (email) {
     var parsed = parseScheduleEmail(email.subject, email.html);
-    if (!parsed || parsed.days.length === 0) return;
+    if (!parsed) return;  // Even an unreadable revision supersedes an older copy.
     var key = mondayOf(parsed.range.start);
     var prev = byWeek[key];
     if (!prev || email.date > prev.date) byWeek[key] = { date: email.date, parsed: parsed };
@@ -311,6 +339,12 @@ function mergeSchedules(emails, today) {
   var meetingSeen = {};
   weeks.forEach(function (key) {
     var p = byWeek[key].parsed;
+    // A missing row must never become an implied day off.
+    for (var day = 0; day < 7; day++) {
+      var date = addDays(key, day);
+      if (!p.days.some(function (rec) { return rec.d === date; })) p.days.push({d:date, note:'CHECK'});
+    }
+    p.days.sort(function(a,b) { return a.d.localeCompare(b.d); });
     p.days.forEach(function (rec) {
       if (rec.d >= from) shifts.push(rec);
     });

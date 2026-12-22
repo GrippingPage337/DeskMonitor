@@ -5,9 +5,6 @@ const { loadCode, fixture } = require('./load');
 function stubs({ key = 'sekrit', gmailThrows = false, weatherCode = 200 } = {}) {
   const cache = new Map();
   const calls = { gmail: 0, fetch: 0 };
-  const msg = (subject, html, ms) => ({
-    getSubject: () => subject, getBody: () => html, getDate: () => new Date(ms)
-  });
   return {
     calls,
     cache,
@@ -18,12 +15,28 @@ function stubs({ key = 'sekrit', gmailThrows = false, weatherCode = 200 } = {}) 
         MimeType: { JSON: 'json' },
         createTextOutput: (text) => ({ text, setMimeType() { return this; } })
       },
-      GmailApp: {
-        search: () => {
+      Gmail: {Users:{Messages:{
+        list: (user, {q}) => {
           calls.gmail++;
+          assert.equal(user, 'me');
+          assert.match(q, /subject:Schedule/);
           if (gmailThrows) throw new Error('quota');
-          return [{ getMessages: () => [msg('INO #230 Schedule 12/14/26 - 12/20/26', fixture('week-2026-12-14.html'), 5)] }];
+          return {messages:[{id:'ok'}, {id:'other'}]};
+        },
+        get: (u,id,opts) => {
+          assert.equal(opts.format,'full');
+          const data = Buffer.from(fixture('week-2026-12-14.html')).toString('base64url');
+          return {internalDate: id === 'ok' ? '5' : '6', payload: {
+            headers: [{name:'From',value:id === 'ok' ? 'Schedules <no.reply@innout.com>' : 'elsewhere@example.org'},
+                      {name:'Subject',value:'INO #230 Schedule 12/14/26 - 12/20/26'}],
+            parts: [{mimeType:'text/plain', body:{data:'bm8'}},
+                    {parts:[{mimeType:'text/html',body:{data:id === 'ok' ? data : 'bm8'}}]}]
+          }};
         }
+      }}},
+      Utilities: {
+        base64DecodeWebSafe: s=>Buffer.from(s, 'base64url'),
+        newBlob: b=>({getDataAsString:()=>b.toString()})
       },
       UrlFetchApp: {
         fetch: () => {
@@ -87,4 +100,5 @@ test('buildPayload keeps shifts from the current week (Dec 16)', () => {
   const out = JSON.parse(JSON.stringify(gs.buildPayload(new Date(Date.UTC(2026, 11, 16, 19, 0)))));
   assert.deepEqual(out.weeks, ['2026-12-14']);
   assert.equal(out.shifts.length, 7);
+  assert.equal(out.shifts[0].s,1050);
 });

@@ -54,6 +54,11 @@ void PrintWidget::draw(LovyanGFX& g, const Context& c) {
   }
 
   int32_t monday = weekToPrint(c);
+  if (!c.timeValid || !weekReady(d, monday)) {
+    ui::text(g, "Week incomplete", 160, 95, PEACH, 2, textdatum_t::top_center);
+    ui::text(g, "Check email and refresh Today", 160, 128, LGREY, 1, textdatum_t::top_center);
+    return;
+  }
   if (monday != cachedWeek_) buildPreview(d, monday);
 
   int y0, y1;
@@ -110,7 +115,7 @@ void PrintWidget::draw(LovyanGFX& g, const Context& c) {
       g.fillRect(62, sy + 16, 196 * c.print.percent / 100, 4, C(YELLOW));
       break;
     case PrintState::Done:
-      ui::text(g, "Printed! Press K0 to print again", SCREEN_W / 2, sy, LIME, 1, textdatum_t::top_center);
+      ui::text(g, "Sent - check paper before retry", SCREEN_W / 2, sy, LIME, 1, textdatum_t::top_center);
       break;
     case PrintState::Failed:
       ui::text(g, c.print.message[0] ? c.print.message : "Print failed", SCREEN_W / 2, sy, RED, 1,
@@ -128,6 +133,10 @@ void PrintWidget::draw(LovyanGFX& g, const Context& c) {
 Action PrintWidget::action(const Context& c, char* toast, size_t n) {
   if (!c.data->valid) {
     snprintf(toast, n, "No schedule to print");
+    return Action::None;
+  }
+  if (!c.timeValid || !weekReady(*c.data, weekToPrint(c))) {
+    snprintf(toast, n, "Check schedule first");
     return Action::None;
   }
   switch (c.print.state) {

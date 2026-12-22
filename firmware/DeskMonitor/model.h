@@ -49,6 +49,18 @@ bool parsePayload(const char* json, size_t len, AppData& out, char* err, size_t 
 // The record for a day (possibly a day off), or nullptr if no schedule covers it.
 const Shift* shiftOn(const AppData& d, int32_t day);
 bool weekPublished(const AppData& d, int32_t monday);
+inline bool weekReady(const AppData& d, int32_t monday) {
+  unsigned seen = 0;
+  for (uint8_t i = 0; i < d.nShifts; ++i) {
+    const Shift& s = d.shifts[i];
+    int day = s.day - monday;
+    if (day < 0 || day > 6) continue;
+    if (seen & (1u << day)) return false;
+    if (!s.off && (s.s < 0 || s.s >= 1440 || s.e <= s.s || s.e >= s.s + 1440)) return false;
+    seen |= 1u << day;
+  }
+  return d.valid && seen == 127;
+}
 const WeatherDay* weatherOn(const AppData& d, int32_t day);
 // Hours worked in the week starting at monday, in minutes.
 int weekMinutes(const AppData& d, int32_t monday);

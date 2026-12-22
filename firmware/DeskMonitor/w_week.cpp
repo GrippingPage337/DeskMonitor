@@ -58,6 +58,8 @@ void WeekWidget::draw(LovyanGFX& g, const Context& c) {
     } else if (s && s->off) {
       offs++;
       ui::text(g, "OFF", BX + BW / 2, y + 5, past ? DGREY : LIME, 1, textdatum_t::top_center);
+    } else {
+      ui::text(g, "CHECK EMAIL", BX + BW / 2, y + 5, RED, 1, textdatum_t::top_center);
     }
     g.drawRect(BX - 1, y - 1, BW + 2, BAR_H + 2, C(isToday ? YELLOW : DGREY));
 
@@ -77,7 +79,7 @@ void WeekWidget::draw(LovyanGFX& g, const Context& c) {
   char left[48], right[24], dur[16];
   snprintf(left, sizeof(left), "%d shifts | %d off", shifts, offs);
   formatDuration(weekMinutes(d, monday), dur, sizeof(dur));
-  snprintf(right, sizeof(right), "%s", dur);
+  snprintf(right, sizeof(right), "%s", weekReady(d, monday) ? dur : "INCOMPLETE");
   ui::text(g, left, 10, fy + 6, LGREY, 1);
   ui::text(g, right, SCREEN_W - 10, fy + 6, PEACH, 1, textdatum_t::top_right);
 }

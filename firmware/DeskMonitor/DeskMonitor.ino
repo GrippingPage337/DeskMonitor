@@ -8,6 +8,7 @@
 
 #include <Arduino.h>
 #include <time.h>
+#include <Preferences.h>
 
 #include "carousel.h"
 #include "config.h"
@@ -40,7 +41,57 @@ static void applyBacklight() {
   setBacklight(!screenOn ? 0 : (dimmed ? BACKLIGHT_DIM : BACKLIGHT_FULL));
 }
 
+static void setAwake(bool awake) {
+  bool changed = screenOn != awake;
+  screenOn = awake;
+  dimmed = false;
+  if (awake) {
+    lcd.wakeup();
+    lastActivity = millis();
+    wentHome = false;
+    carousel.invalidate();
+  }
+  applyBacklight();
+  if (!awake) lcd.sleep();
+  if (changed && REMEMBER_DARK) {
+    Preferences prefs;
+    if (prefs.begin("desk-ui", false)) {
+      prefs.putBool("dark", !awake);
+      prefs.end();
+    }
+  }
+}
+
+// USB serial commands never invoke the printer.
+static void usbPoll() {
+#if USB_CONTROLS
+  static char line[24];
+  static size_t n = 0;
+  for (int i = 0; i < 32 && Serial.available(); ++i) {
+    char ch = Serial.read();
+    if (ch == '\r') continue;
+    if (ch != '\n') {
+      if (n < sizeof(line)) line[n++] = ch;
+      continue;
+    }
+    if (n < sizeof(line)) {
+      line[n] = 0;
+      if (!strcmp(line, "OFF")) setAwake(false);
+      else if (!strcmp(line, "WAKE")) setAwake(true);
+      else if (!strcmp(line, "REFRESH")) net::requestFetch(true);
+      else if (!strcmp(line, "STATUS")) Serial.printf("display=%s page=%d\n", !screenOn?"off":dimmed?"dim":"on", carousel.index());
+      else if (screenOn && n == 6 && !strncmp(line, "PAGE ", 5) && line[5] >= '0' && line[5] <= '4') {
+        setAwake(true);
+        carousel.goTo(line[5] - '0');
+      }
+    }
+    n = 0;
+  }
+#endif
+}
+
 static void drawOtaProgress(int percent) {
+  if (!screenOn) return;
   pal::indexed = false;
   lcd.startWrite();
   if (percent == 0) {
@@ -114,6 +165,13 @@ void setup() {
   pinMode(PIN_TFT_BLK, OUTPUT);
   setBacklight(0);
 
+  if (REMEMBER_DARK) {
+    Preferences prefs;
+    if (prefs.begin("desk-ui", true)) {
+      screenOn = !prefs.getBool("dark", false);
+      prefs.end();
+    }
+  }
   lcd.init();
   lcd.setRotation(TFT_ROTATION);
   lcd.fillScreen(TFT_BLACK);
@@ -141,6 +199,7 @@ void setup() {
 
 void loop() {
   net::loop();
+  usbPoll();
   uint32_t now = millis();
 
   String json;
@@ -156,11 +215,7 @@ void loop() {
     if (!screenOn) {
       // Screen off: only a button press (or holding K0) turns it back on.
       if (ev != input::Event::None) {
-        screenOn = true;
-        dimmed = false;
-        lcd.wakeup();
-        applyBacklight();
-        carousel.invalidate();
+        setAwake(true);
       }
       steps = 0;
       ev = input::Event::None;
@@ -181,12 +236,10 @@ void loop() {
       carousel.goTo(0);
       break;
     case input::Event::K0Press:
-      handleAction(c);
+      if (!carousel.transitioning()) handleAction(c);
       break;
     case input::Event::K0Hold:
-      screenOn = false;
-      applyBacklight();
-      lcd.sleep();
+      setAwake(false);
       break;
     default:
       break;
@@ -194,9 +247,9 @@ void loop() {
 
   // Idle behaviour.
   uint32_t idle = now - lastActivity;
-  if (!wentHome && idle > IDLE_HOME_MS) {
+  if (screenOn && !wentHome && idle > IDLE_HOME_MS) {
     wentHome = true;
-    if (carousel.index() != 0) carousel.goTo(0);
+    if (carousel.index() != 0 && !(KEEP_DRIVE_IDLE && carousel.current() == &drive)) carousel.goTo(0);
   }
   if (screenOn && !dimmed && idle > IDLE_DIM_MS) {
     dimmed = true;

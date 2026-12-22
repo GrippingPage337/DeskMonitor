@@ -19,8 +19,9 @@ struct Band {
 };
 
 const int HORIZON = 150, ROAD_TOP = 196, ROAD_BOT = 236;
-const int TRUCK_X = 96, TRUCK_SCALE = 2;
-const int TRUCK_Y = ROAD_BOT - 6 - art::SUBURBAN_H * TRUCK_SCALE;
+const int TRUCK_X = (SCREEN_W - art::SUBURBAN_W) / 2;
+int truckX(uint32_t ms) { return TRUCK_X + (int)(14 * sinf(ms * 0.00065f)); }
+const int TRUCK_Y = ROAD_BOT - 6 - art::SUBURBAN_H;
 
 uint32_t hash32(uint32_t x) {
   x ^= x >> 16;
@@ -48,7 +49,7 @@ Scene sceneFor(const Context& c) {
       s.rise = w->rise;
       s.set = w->set;
     }
-    if (d.hasWeather) {
+    if (d.hasWeather && w) {
       s.wet = art::isWet(d.nowCode);
       s.cloudy = art::isCloudy(d.nowCode);
       s.overcast = d.nowCode == 3 || s.wet || d.nowCode == 45 || d.nowCode == 48;
@@ -234,9 +235,9 @@ void drawRoad(LovyanGFX& g, const Scene& s, uint32_t ms) {
   for (int x = -wrap(off, 40); x < SCREEN_W; x += 40) g.fillRect(x, (ROAD_TOP + ROAD_BOT) / 2 - 1, 20, 3, C(YELLOW));
 }
 
-void drawHeadlights(LovyanGFX& g, const Scene& s) {
-  if (s.phase == DAY) return;
-  int hx = TRUCK_X + 57 * TRUCK_SCALE, hy = TRUCK_Y + 11 * TRUCK_SCALE;
+void drawHeadlights(LovyanGFX& g, const Scene& s, int truck) {
+  if (s.phase == DAY && !s.wet) return;
+  int hx = truck + art::SUBURBAN_W - 4, hy = TRUCK_Y + 22;
   uint16_t col = C(X_LIGHTYELLOW);
   for (int x = hx + 2; x < SCREEN_W; x++) {
     int spread = (x - hx) / 4;
@@ -246,19 +247,18 @@ void drawHeadlights(LovyanGFX& g, const Scene& s) {
   }
 }
 
-void drawTruck(LovyanGFX& g, uint32_t ms) {
-  int bob = sinf(ms * 0.011f) > 0.55f ? -1 : 0;
-  int y = TRUCK_Y + bob;
-  ui::art(g, art::SUBURBAN, art::SUBURBAN_H, TRUCK_X, y, TRUCK_SCALE, false, art::SUBURBAN_BODY, SUBURBAN_COLOR);
-  // Spinning spokes.
-  float a = ms * 0.03f;
+void drawTruck(LovyanGFX& g, uint32_t ms, int x) {
+  int y = TRUCK_Y - (sinf(ms * 0.011f) > 0.72f ? 1 : 0);
+  ui::art(g, art::SUBURBAN, art::SUBURBAN_H, x, y, 1, false, art::SUBURBAN_BODY, SUBURBAN_COLOR);
+  // Five dark slots around a bright centre, like the factory wheels.
   for (int wx : {art::SUBURBAN_WHEEL_X1, art::SUBURBAN_WHEEL_X2}) {
-    int cx = TRUCK_X + wx * TRUCK_SCALE + 1, cy = y + art::SUBURBAN_WHEEL_Y * TRUCK_SCALE + 1;
-    for (int k = 0; k < 2; k++) {
-      float t = a + k * 1.5708f;
-      int dx = (int)(cosf(t) * 5), dy = (int)(sinf(t) * 5);
-      g.drawLine(cx - dx, cy - dy, cx + dx, cy + dy, C(DGREY));
+    int cx = x + wx, cy = y + art::SUBURBAN_WHEEL_Y;
+    g.fillCircle(cx, cy, 5, C(LGREY));
+    for (int k = 0; k < 5; ++k) {
+      float a = ms * 0.007f + k * 1.256637f;
+      g.fillRect(cx + (int)roundf(3.6f*cosf(a)) - 1, cy + (int)roundf(3.6f*sinf(a)) - 1, 2, 2, C(X_DARKBLUE));
     }
+    g.fillRect(cx - 1, cy - 1, 3, 3, C(WHITE));
   }
 }
 
@@ -289,21 +289,37 @@ void DriveWidget::draw(LovyanGFX& g, const Context& c) {
   drawGround(g, s, ms);
   drawSaguaros(g, s, ms);
   drawRoad(g, s, ms);
-  drawHeadlights(g, s);
-  drawTruck(g, ms);
+  int truck = truckX(ms);
+  drawHeadlights(g, s, truck);
+  drawTruck(g, ms, truck);
   drawRain(g, s, ms);
 
-  // Small caption with a shadow.
-  char cap[32], t[12];
-  formatClock12(c.now.minute, t, sizeof(t), false);
-  if (c.data->valid && c.data->hasWeather) snprintf(cap, sizeof(cap), "TEMPE %s %d", t, c.data->nowTemp);
-  else snprintf(cap, sizeof(cap), "TEMPE %s", t);
-  ui::text(g, cap, 9, 9, BLACK, 1);
-  ui::text(g, cap, 8, 8, WHITE, 1);
-  if (c.data->valid && c.data->hasWeather) ui::degree(g, 8 + ui::textWidth(g, cap, 1), 7, WHITE, 1);
+  // Leave the landscape open. The clock, date and temperature still work
+  // when Drive is pinned as the idle view.
+  if (c.timeValid) {
+    char timeText[12], dateText[20], temp[12];
+    formatClock12(c.now.minute, timeText, sizeof(timeText), false);
+    snprintf(dateText, sizeof(dateText), "%s %s %d", WEEKDAY_SHORT[c.now.weekday],
+             MONTH_SHORT[c.now.month-1], c.now.mday);
+    ui::text(g, timeText, 11, 11, BLACK, 3);
+    ui::text(g, timeText, 9, 9, WHITE, 3);
+    ui::text(g, dateText, 11, 42, BLACK, 1);
+    ui::text(g, dateText, 10, 41, PEACH, 1);
+    if (c.data->hasWeather && weatherOn(*c.data, c.now.day)) {
+      snprintf(temp, sizeof(temp), "%d", c.data->nowTemp);
+      ui::text(g, temp, 297, 11, BLACK, 3, textdatum_t::top_right);
+      ui::text(g, temp, 295, 9, WHITE, 3, textdatum_t::top_right);
+      ui::degree(g, 296, 9, WHITE, 2);
+      auto label = art::labelFor(c.data->nowCode);
+      ui::text(g, label, 309, 42, BLACK, 1, textdatum_t::top_right);
+      ui::text(g, label, 308, 41, YELLOW, 1, textdatum_t::top_right);
+    }
+  } else {
+    ui::text(g, "Setting clock...", 10, 10, WHITE, 1);
+  }
 
-  if (ms < honkUntil_) {
-    int bx = TRUCK_X + 70, by = TRUCK_Y - 26;
+  if (honkUntil_ && (int32_t)(honkUntil_ - ms) > 0) {
+    int bx = truck + 70, by = TRUCK_Y - 26;
     g.fillRect(bx, by, 52, 16, C(WHITE));
     g.drawRect(bx, by, 52, 16, C(BLACK));
     g.fillTriangle(bx + 6, by + 15, bx + 14, by + 15, bx + 4, by + 22, C(WHITE));

@@ -159,3 +159,22 @@ test('safeEquals', () => {
   assert.equal(gs.safeEquals('abc', 'abd'), false);
   assert.equal(gs.safeEquals('abc', 'abcd'), false);
 });
+
+test('blank, invalid, equal and split shifts require review', () => {
+  for(const text of ['', '13:00pm-01:00am','9:60am-1:00pm','11:00am-11:00am',
+                     '9:00am-12:00pm 4:00pm-8:00pm', '??']) {
+    assert.deepEqual(plain(gs.interpretCell('2026-12-14',text)),{d:'2026-12-14',note:'CHECK'});
+  }
+  assert.equal(gs.interpretCell('2026-12-14','5:00pm–1:15am').e,1515);
+});
+
+test('a broken latest revision cannot revive older shifts', () => {
+  const r=gs.mergeSchedules([{subject:SUBJ.dec14, html:fixture('week-2026-12-14.html'),date:2},
+                             {subject:SUBJ.dec14, html:'unreadable',date:3}], '2026-12-15');
+  assert.equal(r.shifts.length,7);
+  assert.ok(r.shifts.every(x=>!x.off && x.note==='CHECK'));
+});
+test('a wrong weekday never moves a shift onto another date',()=>{
+  const r=gs.mergeSchedules([{subject:SUBJ.dec14,html:'<th>FRI: 12/14</th><td>OFF</td>',date:1}],'2026-12-16');
+  assert.equal(r.shifts[0].note,'CHECK');
+});
