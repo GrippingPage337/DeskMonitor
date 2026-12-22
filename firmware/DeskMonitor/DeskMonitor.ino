@@ -18,6 +18,7 @@
 #include "net.h"
 #include "printer_ble.h"
 #include "widgets.h"
+#include "sections.h"
 #include "extras.h"
 #include "qidi.h"
 #include "kl135.h"
@@ -29,11 +30,12 @@ static TodayWidget today;
 static WeekWidget week;
 static WeatherWidget weather;
 static DriveWidget drive;
-static PrintWidget printW;
+static PrintWidget printW(&week);
 static ExtraWidget audioPage(ExtraWidget::Music), lunarPage(ExtraWidget::Moon),
     jobPage(ExtraWidget::Qidi), habitPage(ExtraWidget::Habits), lightPage(ExtraWidget::Lights);
-static Widget* widgets[] = {&today, &week, &weather, &drive, &printW, &audioPage,
-                            &lunarPage, &jobPage, &habitPage, &lightPage};
+static SectionWidget weekTab(week,printW), weatherTab(weather,lunarPage);
+static Widget* widgets[] = {&today, &weekTab, &weatherTab, &drive, &audioPage,
+                            &jobPage, &habitPage, &lightPage};
 static desk::Desk& ds=desk::state;
 static desk::Controls& ctl=ds.ctrl;
 static bool settingsDirty=false;
@@ -53,6 +55,37 @@ static void leaveMode() {
   carousel.invalidate();
 }
 static const int WIDGET_COUNT = sizeof(widgets) / sizeof(widgets[0]);
+
+static_assert(WIDGET_COUNT==navigation::tabCount,"Check carousel order and USB mapping");
+
+static int visiblePage() {
+  if (carousel.current()==&weekTab && &weekTab.visible()==&printW) return navigation::Print;
+  if (carousel.current()==&weatherTab && &weatherTab.visible()==&lunarPage) return navigation::Moon;
+  static const int overview[]={navigation::Today,navigation::Week,navigation::Weather,navigation::Drive,
+                               navigation::Music,navigation::Qidi,navigation::Habits,navigation::Lights};
+  return overview[carousel.index()];
+}
+
+static void usbPage(int page) {
+  int tab=navigation::tabFor(page);
+  bool here=tab==carousel.index() && !carousel.transitioning();
+  weekTab.select(page==navigation::Print,here && widgets[tab]==&weekTab);
+  weatherTab.select(page==navigation::Moon,here && widgets[tab]==&weatherTab);
+  if (page==navigation::Moon) ds.moonNext=false;
+  carousel.goTo(tab);
+  carousel.invalidate();
+}
+
+static void browsePress() {
+  if (carousel.transitioning()) return;
+  if (carousel.current()==&weekTab) weekTab.toggle();
+  else if (carousel.current()==&weatherTab) {
+    ds.moonNext=false;
+    weatherTab.toggle();
+  } else carousel.goTo(0);
+  carousel.toast("",0,0);
+  carousel.invalidate();
+}
 
 static AppData data;
 static uint32_t lastActivity = 0;
@@ -109,11 +142,11 @@ static void usbPoll() {
       else if (!strcmp(line, "OFF")) setAwake(false);
       else if (!strcmp(line, "WAKE")) setAwake(true);
       else if (!strcmp(line, "REFRESH")) net::requestFetch(true);
-      else if (!strcmp(line, "STATUS")) Serial.printf("display=%s page=%d\n", !screenOn?"off":dimmed?"dim":"on", carousel.index());
-      else if (screenOn && n == 6 && !strncmp(line, "PAGE ", 5) && line[5] >= '0' && line[5] < '0'+WIDGET_COUNT) {
+      else if (!strcmp(line, "STATUS")) Serial.printf("display=%s page=%d\n", !screenOn?"off":dimmed?"dim":"on", visiblePage());
+      else if (screenOn && n == 6 && !strncmp(line, "PAGE ", 5) && line[5] >= '0' && line[5] < '0'+navigation::PageCount) {
         setAwake(true);
         leaveMode();
-        carousel.goTo(line[5] - '0');
+        usbPage(line[5] - '0');
       }
     }
     n = 0;
@@ -182,7 +215,7 @@ static void handleAction(const Context& c) {
       net::requestFetch(true);
       break;
     case Action::Print:
-      if (!printer::start(data, PrintWidget::weekToPrint(c))) snprintf(toast, sizeof(toast), "Printer busy");
+      if (!printer::start(data, printW.weekToPrint(c))) snprintf(toast, sizeof(toast), "Printer busy");
       break;
     default:
       break;
@@ -254,7 +287,7 @@ static void specialKey(const Context& c) {
       ctl.locked=true;
       if (page==&lightPage && ds.direct) kl135::refresh();
     }
-  } else if (page==&lunarPage) ds.moonNext=!ds.moonNext;
+  } else if (page==&weatherTab && &weatherTab.visible()==&lunarPage) ds.moonNext=!ds.moonNext;
   else if (page==&jobPage) {
     if (ds.job.configured) {
       qidi::refresh();
@@ -364,7 +397,7 @@ void loop() {
     if (ctl.settings) menuInput(steps,ev);
     else if (ev==input::Event::K0Press && !carousel.transitioning()) specialKey(c);
     else if (ctl.locked) lockedInput(c,steps,ev==input::Event::KnobPress);
-    else if (ev==input::Event::KnobPress) carousel.goTo(0);
+    else if (ev==input::Event::KnobPress) browsePress();
     else if (steps) carousel.scroll(steps);
   }
 

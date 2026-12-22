@@ -66,7 +66,7 @@ function extras(f){
   disk(160,96,47,phase,5);
   txt(name,160,153,20,1,'center');
   txt(light+'% lit   /   Full in ~'+((phase<=.5?.5-phase:1.5-phase)*29.53059).toFixed(1)+' days',160,181,14,4,'center');
-  help(moonNext?'In 7 days   /   K0 returns to today':'Today   /   K0 previews next week')
+  help(moonNext?'In 7 days   K0: today   Knob: back':'Today   K0: in 7 days   Knob: back')
  }else if(page===7){
   if(job==='Offline'){txt('Q2 offline',160,100,23,4,'center');help('K0 retries');return}
   txt(job.toUpperCase(),13,54,20,job==='Paused'?6:3);

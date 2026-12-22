@@ -33,9 +33,15 @@ UI_OBJ   := $(addprefix $(BUILD)/fw_,$(FW_UI:.cpp=.o))
 LGFX_OBJ := $(addprefix $(BUILD)/lgfx_,$(notdir $(LGFX_SRC:.cpp=.o))) \
             $(addprefix $(BUILD)/lgfxc_,$(notdir $(LGFX_C:.c=.o)))
 
-.PHONY: test preview sim clean
+.PHONY: test sections preview sim clean
 test: $(BUILD)/tests
 	./$(BUILD)/tests fixtures/payload.json
+
+sections: $(BUILD)/check_sections
+	./$(BUILD)/check_sections
+
+$(BUILD)/check_sections: check_sections.cpp $(PURE_OBJ) $(UI_OBJ) $(LGFX_OBJ) | $(BUILD)
+	$(CXX) $(CXXFLAGS) -o $@ $^ -lpthread
 
 preview: $(BUILD)/preview
 	./$(BUILD)/preview fixtures/payload.json ../../docs/previews

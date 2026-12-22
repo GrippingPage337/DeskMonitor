@@ -63,7 +63,7 @@ void lunar(LovyanGFX& g,const Context& c) {
   char s[50];
   snprintf(s,sizeof(s),"%d%% lit   /   Full in ~%.1f days",int(round(m.light*100)),m.untilFull);
   ui::text(g,s,160,182,LAVENDER,1,textdatum_t::top_center);
-  hint(g,state.moonNext?"In 7 days   /   K0 returns to today":"Today   /   K0 previews next week");
+  hint(g,state.moonNext?"In 7 days   K0: today   Knob: Weather":"Today   K0: in 7 days   Knob: Weather");
 }
 void printerPage(LovyanGFX& g) {
   auto& j=state.job;

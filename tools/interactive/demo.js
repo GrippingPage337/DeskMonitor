@@ -1,8 +1,11 @@
 const $=id=>document.getElementById(id),screenEl=$('screen'),g=screenEl.getContext('2d'),paper=$('ticket'),p=paper.getContext('2d');
 const pages=['Today','Week','Weather','Drive','Print','Music','Moon','QIDI','Habits','Lights'];
-const titles=pages.slice();titles[5]='Now Playing';titles[7]='QIDI Q2';titles[9]='Kasa lights';
-const hints=['Refresh the schedule and forecast','Switch between published weeks','Refresh the forecast','Honk with a speech bubble','Print the planner strips',
-'Press K0 to lock the knob to your music.','Press K0 to see the Moon in seven days.',
+// Page IDs stay compatible with firmware USB commands. Only roots are dial stops.
+const roots=[0,1,2,3,5,7,8,9], parentOf=id=>id===4?1:id===6?2:id;
+const sections={1:{views:[1,4],labels:['Schedule','Print']},2:{views:[2,6],labels:['Forecast','Moon phase']}};
+const titles=pages.slice();titles[4]='Week / Print';titles[6]='Weather / Moon';titles[5]='Now Playing';titles[7]='QIDI Q2';titles[9]='Kasa lights';
+const hints=['Refresh the schedule and forecast','Press the knob for Print. K0 switches weeks.','Press the knob for Moon phase. K0 refreshes the forecast.','Honk with a speech bubble','K0 prints the displayed week. Press the knob to go back.',
+'Press K0 to lock the knob to your music.','K0 switches between today and seven days ahead. Press the knob to go back.',
 'Press K0 to check your print.','Press K0 to select a habit.','Press K0 to select a light.'];
 const pad=v=>('0'+v).slice(-2), time=(m)=>((Math.floor(m/60)%12)||12)+':'+pad(m%60)+(m%1440>=720?' PM':' AM'),dur=m=>Math.floor(m/60)+'h '+pad(m%60)+'m';
 const C=['#10182f','#f9eedb','#ffa15e','#81e6cd','#99adce','#293b58','#fdda69'];
@@ -44,7 +47,7 @@ function drive(f){
  if(performance.now()<honk){box(x+65,126,66,26,1);box(x+72,151,8,6,1);txt('HONK!',x+73,131,16,0)}
 }
 function receipt(){
- const w=loaded?weekB:weekA;
+ const w=next?weekB:weekA;
  p.fillStyle='white';p.fillRect(0,0,384,866);p.fillStyle='black';
  const label=(s,x,y,z=13)=>{p.font='bold '+z+'px Arial';p.fillText(s,x,y)};
  for(let k=0;k<3;k++){let yy=k*424;label(['PRINT 1   MON – WED','PRINT 2   THU – SUN',''][k],4,yy+14,15);for(let i=k<2?178:0;i<384;i+=10)p.fillRect(i,yy+9,6,2)}
@@ -78,14 +81,14 @@ function render(){
  }else if(page===1){
  let w=next?weekB:weekA;txt(next?'DEC 28 – JAN 3':'DEC 21 – 27',12,46,13,3);
  w.days.forEach((r,i)=>{let y=70+i*20;if(!next&&i===pd)box(6,y-3,308,19,5);txt(DAY_NAMES[i],12,y,13,2);txt(shift(r),47,y,12);box(185,y+1,121,11,0);if(!r.off)box(185+(r.s-360)/12,y+1,Math.round((r.e-r.s)/12),11,3)});
- txt(dur(w.days.reduce((s,r)=>s+(r.off?0:r.e-r.s),0))+' scheduled',12,216,14,6)
+ txt(dur(w.days.reduce((s,r)=>s+(r.off?0:r.e-r.s),0))+' scheduled',12,216,13,6);txt('Knob: Print',307,216,13,3,'right')
  }else if(page===2){
- txt(temp+'°F',12,50,36);txt(['Clear','Cloudy','Rain','Thunderstorm'][weather],12,93,18,3);txt('Tempe, AZ',306,55,15,1,'right');txt('7:20a / 5:25p',306,83,14,2,'right');
+ txt(temp+'°F',12,50,36);txt(['Clear','Cloudy','Rain','Thunderstorm'][weather],12,93,18,3);txt('Tempe, AZ',306,55,15,1,'right');txt('7:20a / 5:25p',306,80,14,2,'right');txt('Knob: Moon',306,101,13,3,'right');
  for(let i=0;i<7;i++){let x=29+44*i;txt(DAY_NAMES[(day+i)%7],x,126,13,4,'center');circle(x,155,8,6);if(i===3||i===4||(!i&&weather))box(x-11,155,25,9,4);txt(''+[71,70,68,63,66,69,68][i],x,177,16,1,'center');txt(''+(46-i),x,197,12,4,'center');txt((!i&&weather>=2?90:[0,5,10,70,25,5,0][i])+'%',x,215,12,3,'center')}
  }else if(page>=5)extras(f);
  else{
- txt(loaded?'NEXT WEEK   DEC 28 – JAN 3':'THIS WEEK   DEC 21 – 27',160,44,14,3,'center');for(let j=0;j<2;j++)g.drawImage(paper,0,j*424,384,424,16+j*151,67,137,132);
- txt(printing?'Printing '+Math.min(100,Math.floor((now-printing)/22))+'%':'Press K0 to print',160,212,15,6,'center')
+ txt(next?'NEXT WEEK   DEC 28 – JAN 3':'THIS WEEK   DEC 21 – 27',160,44,14,3,'center');for(let j=0;j<2;j++)g.drawImage(paper,0,j*424,384,424,16+j*151,67,137,132);
+ txt(printing?'Printing '+Math.min(100,Math.floor((now-printing)/22))+'%':'K0: print   Knob: back',160,212,15,6,'center')
  }}
  if(now<until){box(12,201,296,33,0);txt(toast,160,209,15,6,'center')}
 }

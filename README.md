@@ -1,6 +1,6 @@
 # DeskMonitor
 
-A USB-C desk display for an ESP32-S3, a 2.4-inch TFT and an EC11 encoder. Turn between Today, Week, Weather, Drive, Print, Now Playing, Moon, QIDI Q2, Habits and Kasa Lights.
+A USB-C desk display for an ESP32-S3, a 2.4-inch TFT and an EC11 encoder. Turn the knob to browse eight tabs — Today, Week, Weather, Drive, Now Playing, QIDI Q2, Habits and Kasa Lights. Press the knob on **Week** for **Print** or on **Weather** for **Moon phase**. Press again to go back.
 
 [Open the interactive simulator](https://deskmonitor-desert-driver.surprisingredwood67.chatgpt.site) · [Set up KL135 bulbs, the Q2 and optional Windows music](tools/bridge/README.md) · [Print the enclosure](case/README.md)
 
@@ -10,18 +10,18 @@ The monitor can run on USB power alone. Wi-Fi supplies the clock, email schedule
 
 [Open the private simulator](https://deskmonitor-desert-driver.surprisingredwood67.chatgpt.site) or download [DeskMonitor.html](tools/interactive/DeskMonitor.html) and open it locally. The standalone demo uses synthetic email, temperatures and dates. It embeds the real parser and the updated 125 × 44 Suburban sprite. Browser fonts, scenery and strip layout approximate the TFT and printer. No account access, network or device is needed to run the local file.
 
-Try **Sat · After midnight** at 12:45 AM on Today to see Friday’s shift still active. Select Drive and adjust time and weather. On Week, load the sample email, then use Print and press the orange K0 button to generate planner strips. Try Music with K0 locked. On Lights, disconnect the sample PC and turn a lamp on. Hold the black button on top for settings. Rebuild with `node tools/interactive/build.mjs` after changing the sprite, parser or browser code.
+Try **Sat · After midnight** at 12:45 AM on Today to see Friday’s shift still active. Select Drive and adjust time and weather. On Week, load the sample email. Use K0 to choose the week, press the knob to preview it, then press the orange K0 button to generate planner strips. On Weather, press the knob to see the moon and use K0 to compare today with seven days ahead. Try Music with K0 locked. On Lights, disconnect the sample PC and turn a lamp on. Hold the black button on top for settings. Rebuild with `node tools/interactive/build.mjs` after changing the sprite, parser or browser code.
 
 ### Hardware changes
 
-- Use the S3 native USB data port and a data cable for power and serial. Check that the dock keeps supplying power with the laptop asleep. The X6 stays separate and charges independently. At 115200 baud with a newline, send `STATUS`, `OFF`, `WAKE`, `REFRESH` or `PAGE 0` through `PAGE 9` in widget order. No command can start a print.
+- Use the S3 native USB data port and a data cable for power and serial. Check that the dock keeps supplying power with the laptop asleep. The X6 stays separate and charges independently. At 115200 baud with a newline, send `STATUS`, `OFF`, `WAKE`, `REFRESH` or `PAGE 0` through `PAGE 9`. The USB page numbers stay the same — 0 Today, 1 Week, 2 Weather, 3 Drive, 4 Week / Print, 5 Music, 6 Weather / Moon, 7 QIDI, 8 Habits, 9 Lights. No command can start a print.
 - Drive stays selected after 60 seconds. All views still dim after five minutes. Screen sleep persists through a reset. Use Settings to change pinning or dimming. REMEMBER_DARK controls sleep persistence. Verify BLK is a logic input and confirm polarity before wiring. Use an opaque mask over always-on board LEDs if needed.
 - Enable **Gmail API v1** under Apps Script Services. The new manifest declares it. If using a standard Cloud project, enable the Gmail API there too. Reauthorize and deploy the updated script. Verify the week's seven rows against the email before enabling printing. Unknown rows block printing. A +1 marks a next-day finish.
 - Set PRINTER_NAME to the exact advertised name. Confirm the X6 supports the AE30 service and AE01/AE02 characteristics, then test a print. Keep ENABLE_PRINTER at 0 until then. A Classic-only variant needs a different driver and an original ESP32 or PC bridge. Do not reuse the S3 pin map on a classic board.
 - The optional **EC11 left header** OpenSCAD preset estimates dimensions from the screenshot and a similar board. Confirm with calipers, including control centres, header and cable clearances. Render and print fit_test first. Keep the original defaults for the alternate board.
 - This revision has desktop checks only. Repeat the Arduino build and bench tests before relying on it. The older screenshots and test counts below describe the previous build.
 
-**Bench status** — the original five-page sketch had an S3 build. The ten-page changes have desktop checks only. Use the [first-boot checklist](#first-boot-checklist-dec-28) before relying on the display. [HANDOFF.md](HANDOFF.md) records the original design.
+**Bench status** — the original five-page sketch had an S3 build. The eight tabs and two nested views have desktop checks only. Use the [first-boot checklist](#first-boot-checklist-dec-28) before relying on the display. [HANDOFF.md](HANDOFF.md) records the original design.
 
 | Today | Week | Weather |
 |---|---|---|
@@ -46,12 +46,17 @@ These are rendered on a PC by the same drawing code the board runs, from the rea
 
 ## Controls
 
+The pictured 12-pin EC11 module appears to be non-touch. The hardware interface uses the knob, K0 and the top switch. The browser adds clickable tabs and swipe gestures for convenience.
+
 | Input | Action |
 |---|---|
-| Turn or press the knob while browsing | Turn to switch pages. Press to return to Today. |
-| K0 on Today, Weather, Week, Drive or Print | Refresh, switch published weeks, honk or print according to the page. |
+| Turn the knob while browsing | Move between the eight main tabs, including from a nested view. |
+| Press the knob while browsing | Open Week → Print or Weather → Moon phase. Press again to return. On other tabs, return to Today. |
+| K0 on Week | Switch between this week and next week when posted. |
+| K0 on Week → Print | Print the week shown in the preview. Opening the preview does not start a print. |
+| K0 on Today, Weather or Drive | Refresh on Today or Weather. Honk on Drive. |
 | K0 on Now Playing | Lock or unlock. Turn for volume, press once for play/pause, twice within 320 ms for next track. |
-| K0 on Moon or QIDI | Compare today with seven days ahead, or request a read-only printer update. |
+| K0 on Weather → Moon phase or QIDI | Compare today with seven days ahead, or request a read-only printer update. |
 | K0 on Habits | Lock or unlock. Turn to choose a row and press to mark or undo today's check. |
 | K0 on Lights | Lock or unlock. Turn to choose a bulb. Press once for power or twice to enter dimming. Press to leave dimming. |
 | Tap the top switch | Blackout or wake, even while locked. The board stays powered. Holding K0 also toggles blackout. |
@@ -155,7 +160,7 @@ Work through these in order. Each one names the setting in `config.h` to change 
 6. **Data.** Deploy the backend, fill in `secrets.h`, and flash again. Today should show the next shift within a few seconds of Wi-Fi connecting. If it doesn't, the Serial Monitor prints the reason (for example `Backend HTTP 401` or a TLS error).
 7. **Printer**, once the rest works:
    1. Set `ENABLE_PRINTER` to 1 and flash.
-   2. Turn the printer on, go to Print, and press K0. The screen shows each stage.
+   2. Turn the printer on and open Week. Use K0 to select the desired week, press the knob to open Print and check the dates, then press K0 to print. The screen shows each stage.
    3. If it says "Printer not found", check `PRINTER_NAME` against the name the Tiny Print app shows.
    4. Tune `PRINTER_ENERGY` (darkness; start at 12000) and the speeds for the sticker paper.
 8. **OTA.** Check that `deskmonitor` appears as a network port, and try one upload over Wi-Fi.
@@ -167,6 +172,7 @@ On Linux, with LovyanGFX and ArduinoJson in an Arduino libraries folder:
 ```
 cd tools/host
 make test    LIBS=~/Arduino/libraries   # 49 checks: time, payload, schedule status, printer packets
+make sections LIBS=~/Arduino/libraries # tab navigation, selected week and print checks
 make preview LIBS=~/Arduino/libraries   # writes docs/previews/*.png
 make sim     LIBS=~/Arduino/libraries   # frames for the web simulator, into tools/sim/out (needs Pillow and ffmpeg)
 node make_fixture.js                    # rebuilds fixtures/payload.json from the backend code

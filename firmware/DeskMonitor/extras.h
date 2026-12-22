@@ -7,7 +7,7 @@ class ExtraWidget : public Widget {
   enum Kind { Music, Moon, Qidi, Habits, Lights };
   explicit ExtraWidget(Kind k) : kind(k) {}
   const char* title() const override {
-    static const char* labels[]={"Now Playing","Moon","QIDI Q2","Habits","Kasa Lights"};
+    static const char* labels[]={"Now Playing","Weather / Moon","QIDI Q2","Habits","Kasa Lights"};
     return labels[kind];
   }
   void draw(LovyanGFX& g, const Context& c) override;

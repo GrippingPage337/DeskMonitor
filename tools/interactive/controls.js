@@ -20,20 +20,31 @@ function update(){
  $('hint').textContent=info();$('key').classList.toggle('lit',lock&&!off);
  $('turnLeft').textContent=menu?'−':lock&&page===5?'Vol −':'‹';
  $('turnRight').textContent=menu?'+':lock&&page===5?'Vol +':'›';
- $('press').textContent=off?'Wake':menu?(edit?'Done':row===5?'Save':'Edit'):!lock?'Home':page===8?'Check':page===5?(playing?'Pause':'Play'):edit?'Back':'Power';
+ const root=parentOf(page), section=sections[root];
+ $('subnav').hidden=off||menu||!section;
+ if(section){
+  $('subnav').setAttribute('aria-label',pages[root]+' views');
+  ['overview','detail'].forEach((id,i)=>{
+   $(id).textContent=section.labels[i];
+   $(id).setAttribute('aria-pressed',section.views[i]===page)
+  })
+ }
+ const knob=section?(page===root?pages[section.views[1]]:'Back'):'Home';
+ $('press').textContent=off?'Wake' :menu?(edit?'Done':row===5?'Save':'Edit'):!lock?knob:page===8?'Check':page===5?(playing?'Pause':'Play'):edit?'Back':'Power';
+ $('press').setAttribute('aria-label','Press knob · '+$('press').textContent);
  $('dual').hidden=off||!(lock&&(page===5||page===9&&!edit));
  $('dual').textContent=page===5?'Double press · Next track':'Double press · Dimmer';
  $('link').hidden=menu||off||![5,9].includes(page);
  $('lampSim').hidden=menu||off||page!==9;
  $('link').textContent=connected?'Disconnect sample PC':'Reconnect sample PC';
  $('qsim').hidden=menu||off||page!==7;
- $('mail').hidden=menu||off||![0,1,4].includes(page);
- $('scenario').hidden=menu||off||![0,1,2,3,4,6,8].includes(page);
+ $('mail').hidden=menu||off||![0,1].includes(page);
+ $('scenario').hidden=menu||off||![0,1,2,3,6,8].includes(page);
  $('forecast').hidden=![0,2,3].includes(page);
  $('tip').textContent=off?'Blackout leaves the board powered.':menu?'Brightness changes immediately. Settings are saved in this browser.':
- ['Sample shifts follow the 3 AM cutoff.','Load another email to compare both weeks.','Adjust the forecast and time below.','Change the sky or time to see the road at night, at sunset or in the rain.','Preview both paper strips before printing.','Sample tracks only. The hardware uses your Windows media session.','The estimated phase also appears in the Drive sky at night.','Try a completed or paused print. The real widget only reads printer status.','The four habits earn 120 XP plus a 50 XP daily bonus. 100 XP adds one mile.','Try disconnecting the PC. The ESP32 still controls these sample KL135 bulbs. Orange signals are weak.'][page];
+ ['Sample shifts follow the 3 AM cutoff.','Choose the week with K0, then press the knob to preview the strips.','Adjust the forecast and time below.','Change the sky or time to see the road at night, at sunset or in the rain.',next?'Next week’s strips · Dec 28 – Jan 3':'This week’s strips · Dec 21 – 27','Sample tracks only. The hardware uses your Windows media session.','The estimated phase also appears in the Drive sky at night.','Try a completed or paused print. The real widget only reads printer status.','The four habits earn 120 XP plus a 50 XP daily bonus. 100 XP adds one mile.','Try disconnecting the PC. The ESP32 still controls these sample KL135 bulbs. Orange signals are weak.'][page];
  $('label').textContent=off?'Blackout':menu?'Settings':titles[page];
- [...$('nav').children].forEach((e,i)=>{e.classList.toggle('active',!menu&&i===page);e.setAttribute('aria-pressed',!menu&&i===page)});
+ [...$('nav').children].forEach((e,i)=>{e.classList.toggle('active',!menu&&roots[i]===root);e.setAttribute('aria-pressed',!menu&&roots[i]===root)});
  screenEl.style.filter='brightness('+(dim?Math.min(.18,prefs[0]/300):prefs[0]/100)+')';render()
 }
 function cancel(){clearTimeout(wait);wait=null}
@@ -47,14 +58,26 @@ function openMenu(){
  wake();let open=!menu;reset();menu=open;
  notify(open?'Use the dial to change a setting.':'Saved on this device.');update()
 }
-function move(i){
- wake();reset();angle+=(i-page)*32;page=wrap(i,pages.length);next=false;
+function move(i,detents=roots.indexOf(i)-roots.indexOf(parentOf(page))){
+ wake();reset();angle+=detents*32;page=i;next=false;moonNext=false;
  notify('Demo only · No connected devices.');update();
  screenEl.animate([{opacity:.42,transform:'scale(.93)'},{opacity:1,transform:'scale(1)'}],{duration:190})
 }
+function selectView(i){
+ const section=sections[parentOf(page)];
+ if(!section||menu||off||wake())return;
+ page=section.views[i];until=0;moonNext=false;
+ if(page===4)receipt();
+ notify('Demo only · No connected devices.');update()
+}
+$('overview').onclick=()=>selectView(0);
+$('detail').onclick=()=>selectView(1);
 function turn(d){
  if(off||wake())return;
- if(!menu&&!lock)return move(page+d);
+ if(!menu&&!lock){
+  const pos=roots.indexOf(parentOf(page));
+  return move(roots[wrap(pos+d,roots.length)],d)
+ }
  angle+=d*24;
  if(menu){
   if(!edit)row=wrap(row+d,6);
@@ -78,7 +101,10 @@ function doublePress(){
 function press(){
  if(wake())return;
  if(menu){if(row===5)return openMenu();edit=!edit}
- else if(!lock)return move(0);
+ else if(!lock){
+  const root=parentOf(page);
+  return sections[root]?selectView(root===page?1:0):move(0)
+ }
  else if(page===8){
   const before=weekScore();weekly[plannerIndex()]^=1<<row;savePrefs();
   const delta=weekScore()-before;
@@ -106,13 +132,18 @@ function action(){
  else if(page===3)honk=performance.now()+1250;
  else if(page===1){if(loaded)next=!next;else msg('Next week not posted')}
  else if(page===4){
-  if(printing)return;printing=performance.now();notify('Sending both strips to the simulated X6…');$('mail').disabled=true;
-  setTimeout(()=>{printing=0;$('mail').disabled=false;if(!off&&page===4&&!menu){notify('Preview ready. No paper used.');$('slip').showModal();$('ticket').animate([{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0)'}],{duration:650})}},2200)
+  if(printing)return;const sendingNext=next;printing=performance.now();notify('Sending both strips to the simulated X6…');$('mail').disabled=true;
+  setTimeout(()=>{printing=0;$('mail').disabled=false;if(!off&&page===4&&!menu&&sendingNext===next){notify('Preview ready. No paper used.');$('slip').showModal();$('ticket').animate([{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0)'}],{duration:650})}},2200)
  }else{msg('Refreshing…');setTimeout(()=>{if(!off&&!menu&&(page===0||page===2))msg('Sample data refreshed')},650)}
  update()
 }
-pages.forEach((s,i)=>{let b=document.createElement('button');b.textContent=s;b.onclick=()=>move(i);$('nav').append(b)});
-$('mail').onclick=()=>{wake();loaded=!loaded;receipt();move(1);next=loaded;$('mail').textContent=loaded?'Remove sample email':'Load next week’s email';notify(loaded?'Parsed seven days. Print now selects next week.':'Only this week is posted.');update()};
+roots.forEach(i=>{
+ const b=document.createElement('button');
+ b.textContent=pages[i];
+ b.onclick=()=>{if(!menu&&!off&&page!==i&&parentOf(page)===i)selectView(0);else move(i)};
+ $('nav').append(b)
+});
+$('mail').onclick=()=>{wake();loaded=!loaded;move(1);next=loaded;receipt();$('mail').textContent=loaded?'Remove sample email':'Load next week’s email';notify(loaded?'Parsed seven days. Now viewing next week.':'Only this week is posted.');update()};
 $('go').onclick=action;$('power').onclick=sleep;$('settings').onclick=openMenu;
 $('turnLeft').onclick=()=>turn(-1);$('turnRight').onclick=()=>turn(1);$('press').onclick=press;$('dual').onclick=doublePress;
 $('link').onclick=()=>{if(page===5)cancel();connected=!connected;wake();notify(connected?'PC connected.':page===9?'PC offline. Local lights still work.':'PC offline.');update()};

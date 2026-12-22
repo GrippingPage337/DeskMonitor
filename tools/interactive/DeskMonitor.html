@@ -15,7 +15,7 @@ nav{display:flex;justify-content:space-between;margin:55px auto 18px;background:
 #topKey:before{content:"";position:absolute;inset:28% 8% 14%;border-radius:6px 6px 1px 1px;background:linear-gradient(#4b5052,#171919);box-shadow:0 -.32cqw #656869,0 .25cqw #1113}
 #topKey:active:before{inset:44% 8% 16%}
 #key.lit{background:#74e7c7;box-shadow:0 .7cqw #19715f,0 .2cqw 0 1cqw #252626,0 1.6cqw 1cqw #1116,inset 0 .35cqw #c0fff7}
-nav{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}nav button{padding:11px 0;font-weight:600}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}nav button{padding:11px 0;font-weight:600}
 #settings{font-weight:600;padding:9px 5px;font-size:15px}.dialset{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:6px;margin:14px 0 0}.dialset .btn{padding:10px 4px}
 #dual,#link,#mail{margin-top:10px}#link{border:0;color:#666;background:#eeede9;font-size:13px}
 #turnLeft,#turnRight{font-size:18px}#notice{font-size:13px;min-height:22px}
@@ -26,10 +26,18 @@ body.dark aside,body.dark #unit{filter:brightness(.65)}
 .dark nav,.dark nav .active{background:#1114}
 @media(max-width:830px){aside{margin:5px auto 16px}header .flex{gap:8px}main{padding-top:48px}nav button{padding:10px 0;font-size:13px}#hint{min-height:43px}#notice{margin-bottom:0}}
 @media(max-width:480px){header svg{width:26px}header h1{font-size:18px;gap:6px}#power,#settings{font-size:13px;padding:9px 6px}aside{padding:16px}#unit{width:100%}.active:before{content:''}footer{display:none}h2{font-size:19px}}
+#subnav{display:flex;width:fit-content;max-width:100%;gap:4px;padding:4px;margin:-4px auto 12px;border:1px solid #0002;border-radius:12px;background:#faf9f6;color:#313739}
+#subnav button{font-weight:600;padding:9px 22px;font-size:14px;border-radius:8px}
+#subnav button[aria-pressed=true]{background:#ffdfc6;color:#7e310b}
+#subnav button[aria-pressed=true]:before{content:"";display:inline-block;background:#d46326;border-radius:50%;width:6px;height:6px;margin:0 7px 2px 0}
+#press{font-size:14px}.dialset{grid-template-columns:1fr minmax(94px,1.55fr) 1fr}
+@media(max-width:480px){#subnav button{padding:9px 17px}}
 </style>
 <header><h1><svg viewBox="0 0 34 30"><rect width="34" height="30" rx="8" fill="#25292c"/><circle cx="17" cy="14" r="9" fill="#ff8d4e"/><path d="M3 20h28M6 16h22M9 24h16" stroke="#25292c" stroke-width="2"/></svg>DeskMonitor</h1><div class=flex><span class=tag>ESP32-S3 &nbsp; / &nbsp; Simulator</span><button id=settings>Settings</button><button id=power class=btn>☾ &nbsp; Sleep</button></div></header>
 <main><section><div id=unit><button id=topKey aria-label="Top button, tap for blackout or hold for settings" title="Tap for blackout · Hold for settings"></button><canvas id=screen width=320 height=240 aria-label="Animated device screen"></canvas><button id=dial aria-label="Turn or press knob"></button><button id=key aria-label="K0 action, hold for sleep"></button><span class=mark>K0</span></div>
-<nav id=nav></nav><p id=hint></p></section>
+<nav id=nav aria-label="Main tabs"></nav>
+<div id=subnav role=group aria-label="Tab views" hidden><button id=overview></button><button id=detail></button></div>
+<p id=hint></p></section>
 <aside><h2 id=label>Drive</h2><p id=tip></p>
 <div class=dialset><button id=turnLeft aria-label="Turn left" class=btn>‹</button><button class=btn id=press aria-label="Press knob">Home</button><button id=turnRight aria-label="Turn right" class=btn>›</button></div>
 <button class="btn accent" id=go></button><button id=dual class=btn hidden></button>
@@ -281,9 +289,12 @@ function mergeSchedules(emails, today) {
 
 const $=id=>document.getElementById(id),screenEl=$('screen'),g=screenEl.getContext('2d'),paper=$('ticket'),p=paper.getContext('2d');
 const pages=['Today','Week','Weather','Drive','Print','Music','Moon','QIDI','Habits','Lights'];
-const titles=pages.slice();titles[5]='Now Playing';titles[7]='QIDI Q2';titles[9]='Kasa lights';
-const hints=['Refresh the schedule and forecast','Switch between published weeks','Refresh the forecast','Honk with a speech bubble','Print the planner strips',
-'Press K0 to lock the knob to your music.','Press K0 to see the Moon in seven days.',
+// Page IDs stay compatible with firmware USB commands. Only roots are dial stops.
+const roots=[0,1,2,3,5,7,8,9], parentOf=id=>id===4?1:id===6?2:id;
+const sections={1:{views:[1,4],labels:['Schedule','Print']},2:{views:[2,6],labels:['Forecast','Moon phase']}};
+const titles=pages.slice();titles[4]='Week / Print';titles[6]='Weather / Moon';titles[5]='Now Playing';titles[7]='QIDI Q2';titles[9]='Kasa lights';
+const hints=['Refresh the schedule and forecast','Press the knob for Print. K0 switches weeks.','Press the knob for Moon phase. K0 refreshes the forecast.','Honk with a speech bubble','K0 prints the displayed week. Press the knob to go back.',
+'Press K0 to lock the knob to your music.','K0 switches between today and seven days ahead. Press the knob to go back.',
 'Press K0 to check your print.','Press K0 to select a habit.','Press K0 to select a light.'];
 const pad=v=>('0'+v).slice(-2), time=(m)=>((Math.floor(m/60)%12)||12)+':'+pad(m%60)+(m%1440>=720?' PM':' AM'),dur=m=>Math.floor(m/60)+'h '+pad(m%60)+'m';
 const C=['#10182f','#f9eedb','#ffa15e','#81e6cd','#99adce','#293b58','#fdda69'];
@@ -325,7 +336,7 @@ function drive(f){
  if(performance.now()<honk){box(x+65,126,66,26,1);box(x+72,151,8,6,1);txt('HONK!',x+73,131,16,0)}
 }
 function receipt(){
- const w=loaded?weekB:weekA;
+ const w=next?weekB:weekA;
  p.fillStyle='white';p.fillRect(0,0,384,866);p.fillStyle='black';
  const label=(s,x,y,z=13)=>{p.font='bold '+z+'px Arial';p.fillText(s,x,y)};
  for(let k=0;k<3;k++){let yy=k*424;label(['PRINT 1   MON – WED','PRINT 2   THU – SUN',''][k],4,yy+14,15);for(let i=k<2?178:0;i<384;i+=10)p.fillRect(i,yy+9,6,2)}
@@ -359,14 +370,14 @@ function render(){
  }else if(page===1){
  let w=next?weekB:weekA;txt(next?'DEC 28 – JAN 3':'DEC 21 – 27',12,46,13,3);
  w.days.forEach((r,i)=>{let y=70+i*20;if(!next&&i===pd)box(6,y-3,308,19,5);txt(DAY_NAMES[i],12,y,13,2);txt(shift(r),47,y,12);box(185,y+1,121,11,0);if(!r.off)box(185+(r.s-360)/12,y+1,Math.round((r.e-r.s)/12),11,3)});
- txt(dur(w.days.reduce((s,r)=>s+(r.off?0:r.e-r.s),0))+' scheduled',12,216,14,6)
+ txt(dur(w.days.reduce((s,r)=>s+(r.off?0:r.e-r.s),0))+' scheduled',12,216,13,6);txt('Knob: Print',307,216,13,3,'right')
  }else if(page===2){
- txt(temp+'°F',12,50,36);txt(['Clear','Cloudy','Rain','Thunderstorm'][weather],12,93,18,3);txt('Tempe, AZ',306,55,15,1,'right');txt('7:20a / 5:25p',306,83,14,2,'right');
+ txt(temp+'°F',12,50,36);txt(['Clear','Cloudy','Rain','Thunderstorm'][weather],12,93,18,3);txt('Tempe, AZ',306,55,15,1,'right');txt('7:20a / 5:25p',306,80,14,2,'right');txt('Knob: Moon',306,101,13,3,'right');
  for(let i=0;i<7;i++){let x=29+44*i;txt(DAY_NAMES[(day+i)%7],x,126,13,4,'center');circle(x,155,8,6);if(i===3||i===4||(!i&&weather))box(x-11,155,25,9,4);txt(''+[71,70,68,63,66,69,68][i],x,177,16,1,'center');txt(''+(46-i),x,197,12,4,'center');txt((!i&&weather>=2?90:[0,5,10,70,25,5,0][i])+'%',x,215,12,3,'center')}
  }else if(page>=5)extras(f);
  else{
- txt(loaded?'NEXT WEEK   DEC 28 – JAN 3':'THIS WEEK   DEC 21 – 27',160,44,14,3,'center');for(let j=0;j<2;j++)g.drawImage(paper,0,j*424,384,424,16+j*151,67,137,132);
- txt(printing?'Printing '+Math.min(100,Math.floor((now-printing)/22))+'%':'Press K0 to print',160,212,15,6,'center')
+ txt(next?'NEXT WEEK   DEC 28 – JAN 3':'THIS WEEK   DEC 21 – 27',160,44,14,3,'center');for(let j=0;j<2;j++)g.drawImage(paper,0,j*424,384,424,16+j*151,67,137,132);
+ txt(printing?'Printing '+Math.min(100,Math.floor((now-printing)/22))+'%':'K0: print   Knob: back',160,212,15,6,'center')
  }}
  if(now<until){box(12,201,296,33,0);txt(toast,160,209,15,6,'center')}
 }
@@ -439,7 +450,7 @@ function extras(f){
   disk(160,96,47,phase,5);
   txt(name,160,153,20,1,'center');
   txt(light+'% lit   /   Full in ~'+((phase<=.5?.5-phase:1.5-phase)*29.53059).toFixed(1)+' days',160,181,14,4,'center');
-  help(moonNext?'In 7 days   /   K0 returns to today':'Today   /   K0 previews next week')
+  help(moonNext?'In 7 days   K0: today   Knob: back':'Today   K0: in 7 days   Knob: back')
  }else if(page===7){
   if(job==='Offline'){txt('Q2 offline',160,100,23,4,'center');help('K0 retries');return}
   txt(job.toUpperCase(),13,54,20,job==='Paused'?6:3);
@@ -507,20 +518,31 @@ function update(){
  $('hint').textContent=info();$('key').classList.toggle('lit',lock&&!off);
  $('turnLeft').textContent=menu?'−':lock&&page===5?'Vol −':'‹';
  $('turnRight').textContent=menu?'+':lock&&page===5?'Vol +':'›';
- $('press').textContent=off?'Wake':menu?(edit?'Done':row===5?'Save':'Edit'):!lock?'Home':page===8?'Check':page===5?(playing?'Pause':'Play'):edit?'Back':'Power';
+ const root=parentOf(page), section=sections[root];
+ $('subnav').hidden=off||menu||!section;
+ if(section){
+  $('subnav').setAttribute('aria-label',pages[root]+' views');
+  ['overview','detail'].forEach((id,i)=>{
+   $(id).textContent=section.labels[i];
+   $(id).setAttribute('aria-pressed',section.views[i]===page)
+  })
+ }
+ const knob=section?(page===root?pages[section.views[1]]:'Back'):'Home';
+ $('press').textContent=off?'Wake' :menu?(edit?'Done':row===5?'Save':'Edit'):!lock?knob:page===8?'Check':page===5?(playing?'Pause':'Play'):edit?'Back':'Power';
+ $('press').setAttribute('aria-label','Press knob · '+$('press').textContent);
  $('dual').hidden=off||!(lock&&(page===5||page===9&&!edit));
  $('dual').textContent=page===5?'Double press · Next track':'Double press · Dimmer';
  $('link').hidden=menu||off||![5,9].includes(page);
  $('lampSim').hidden=menu||off||page!==9;
  $('link').textContent=connected?'Disconnect sample PC':'Reconnect sample PC';
  $('qsim').hidden=menu||off||page!==7;
- $('mail').hidden=menu||off||![0,1,4].includes(page);
- $('scenario').hidden=menu||off||![0,1,2,3,4,6,8].includes(page);
+ $('mail').hidden=menu||off||![0,1].includes(page);
+ $('scenario').hidden=menu||off||![0,1,2,3,6,8].includes(page);
  $('forecast').hidden=![0,2,3].includes(page);
  $('tip').textContent=off?'Blackout leaves the board powered.':menu?'Brightness changes immediately. Settings are saved in this browser.':
- ['Sample shifts follow the 3 AM cutoff.','Load another email to compare both weeks.','Adjust the forecast and time below.','Change the sky or time to see the road at night, at sunset or in the rain.','Preview both paper strips before printing.','Sample tracks only. The hardware uses your Windows media session.','The estimated phase also appears in the Drive sky at night.','Try a completed or paused print. The real widget only reads printer status.','The four habits earn 120 XP plus a 50 XP daily bonus. 100 XP adds one mile.','Try disconnecting the PC. The ESP32 still controls these sample KL135 bulbs. Orange signals are weak.'][page];
+ ['Sample shifts follow the 3 AM cutoff.','Choose the week with K0, then press the knob to preview the strips.','Adjust the forecast and time below.','Change the sky or time to see the road at night, at sunset or in the rain.',next?'Next week’s strips · Dec 28 – Jan 3':'This week’s strips · Dec 21 – 27','Sample tracks only. The hardware uses your Windows media session.','The estimated phase also appears in the Drive sky at night.','Try a completed or paused print. The real widget only reads printer status.','The four habits earn 120 XP plus a 50 XP daily bonus. 100 XP adds one mile.','Try disconnecting the PC. The ESP32 still controls these sample KL135 bulbs. Orange signals are weak.'][page];
  $('label').textContent=off?'Blackout':menu?'Settings':titles[page];
- [...$('nav').children].forEach((e,i)=>{e.classList.toggle('active',!menu&&i===page);e.setAttribute('aria-pressed',!menu&&i===page)});
+ [...$('nav').children].forEach((e,i)=>{e.classList.toggle('active',!menu&&roots[i]===root);e.setAttribute('aria-pressed',!menu&&roots[i]===root)});
  screenEl.style.filter='brightness('+(dim?Math.min(.18,prefs[0]/300):prefs[0]/100)+')';render()
 }
 function cancel(){clearTimeout(wait);wait=null}
@@ -534,14 +556,26 @@ function openMenu(){
  wake();let open=!menu;reset();menu=open;
  notify(open?'Use the dial to change a setting.':'Saved on this device.');update()
 }
-function move(i){
- wake();reset();angle+=(i-page)*32;page=wrap(i,pages.length);next=false;
+function move(i,detents=roots.indexOf(i)-roots.indexOf(parentOf(page))){
+ wake();reset();angle+=detents*32;page=i;next=false;moonNext=false;
  notify('Demo only · No connected devices.');update();
  screenEl.animate([{opacity:.42,transform:'scale(.93)'},{opacity:1,transform:'scale(1)'}],{duration:190})
 }
+function selectView(i){
+ const section=sections[parentOf(page)];
+ if(!section||menu||off||wake())return;
+ page=section.views[i];until=0;moonNext=false;
+ if(page===4)receipt();
+ notify('Demo only · No connected devices.');update()
+}
+$('overview').onclick=()=>selectView(0);
+$('detail').onclick=()=>selectView(1);
 function turn(d){
  if(off||wake())return;
- if(!menu&&!lock)return move(page+d);
+ if(!menu&&!lock){
+  const pos=roots.indexOf(parentOf(page));
+  return move(roots[wrap(pos+d,roots.length)],d)
+ }
  angle+=d*24;
  if(menu){
   if(!edit)row=wrap(row+d,6);
@@ -565,7 +599,10 @@ function doublePress(){
 function press(){
  if(wake())return;
  if(menu){if(row===5)return openMenu();edit=!edit}
- else if(!lock)return move(0);
+ else if(!lock){
+  const root=parentOf(page);
+  return sections[root]?selectView(root===page?1:0):move(0)
+ }
  else if(page===8){
   const before=weekScore();weekly[plannerIndex()]^=1<<row;savePrefs();
   const delta=weekScore()-before;
@@ -593,13 +630,18 @@ function action(){
  else if(page===3)honk=performance.now()+1250;
  else if(page===1){if(loaded)next=!next;else msg('Next week not posted')}
  else if(page===4){
-  if(printing)return;printing=performance.now();notify('Sending both strips to the simulated X6…');$('mail').disabled=true;
-  setTimeout(()=>{printing=0;$('mail').disabled=false;if(!off&&page===4&&!menu){notify('Preview ready. No paper used.');$('slip').showModal();$('ticket').animate([{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0)'}],{duration:650})}},2200)
+  if(printing)return;const sendingNext=next;printing=performance.now();notify('Sending both strips to the simulated X6…');$('mail').disabled=true;
+  setTimeout(()=>{printing=0;$('mail').disabled=false;if(!off&&page===4&&!menu&&sendingNext===next){notify('Preview ready. No paper used.');$('slip').showModal();$('ticket').animate([{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0)'}],{duration:650})}},2200)
  }else{msg('Refreshing…');setTimeout(()=>{if(!off&&!menu&&(page===0||page===2))msg('Sample data refreshed')},650)}
  update()
 }
-pages.forEach((s,i)=>{let b=document.createElement('button');b.textContent=s;b.onclick=()=>move(i);$('nav').append(b)});
-$('mail').onclick=()=>{wake();loaded=!loaded;receipt();move(1);next=loaded;$('mail').textContent=loaded?'Remove sample email':'Load next week’s email';notify(loaded?'Parsed seven days. Print now selects next week.':'Only this week is posted.');update()};
+roots.forEach(i=>{
+ const b=document.createElement('button');
+ b.textContent=pages[i];
+ b.onclick=()=>{if(!menu&&!off&&page!==i&&parentOf(page)===i)selectView(0);else move(i)};
+ $('nav').append(b)
+});
+$('mail').onclick=()=>{wake();loaded=!loaded;move(1);next=loaded;receipt();$('mail').textContent=loaded?'Remove sample email':'Load next week’s email';notify(loaded?'Parsed seven days. Now viewing next week.':'Only this week is posted.');update()};
 $('go').onclick=action;$('power').onclick=sleep;$('settings').onclick=openMenu;
 $('turnLeft').onclick=()=>turn(-1);$('turnRight').onclick=()=>turn(1);$('press').onclick=press;$('dual').onclick=doublePress;
 $('link').onclick=()=>{if(page===5)cancel();connected=!connected;wake();notify(connected?'PC connected.':page===9?'PC offline. Local lights still work.':'PC offline.');update()};

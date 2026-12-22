@@ -53,7 +53,7 @@ Flash the S3 and use the normal Kasa setup process to join the test bulb to this
 
 Use [QIDI's local network guide](https://wiki.qidi3d.com/en/Q2/wifi) and the actual [Moonraker status endpoint](https://moonraker.readthedocs.io/en/latest/external_api/printer/#query-printer-object-status) for this printer. Add `#define QIDI_URL "http://192.168.1.50:7125"` to `secrets.h` with your own trusted LAN origin, including its actual port and no trailing slash. The example port can differ from the Fluidd web UI. The client expects a readable HTTP endpoint on your LAN. It does not change printer permissions or handle authenticated endpoints.
 
-Every ten seconds the S3 reads the job name, state, completion, nozzle and bed temperatures. Remaining time is a rough projection from elapsed print time and progress after 2%. K0 refreshes. This page cannot start, pause or stop a print. **Print** remains the separate planner-strip page.
+Every ten seconds the S3 reads the job name, state, completion, nozzle and bed temperatures. Remaining time is a rough projection from elapsed print time and progress after 2%. K0 refreshes. This page cannot start, pause or stop a print. Find planner strips under **Week → Print**.
 
 ## Windows music
 

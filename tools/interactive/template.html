@@ -15,7 +15,7 @@ nav{display:flex;justify-content:space-between;margin:55px auto 18px;background:
 #topKey:before{content:"";position:absolute;inset:28% 8% 14%;border-radius:6px 6px 1px 1px;background:linear-gradient(#4b5052,#171919);box-shadow:0 -.32cqw #656869,0 .25cqw #1113}
 #topKey:active:before{inset:44% 8% 16%}
 #key.lit{background:#74e7c7;box-shadow:0 .7cqw #19715f,0 .2cqw 0 1cqw #252626,0 1.6cqw 1cqw #1116,inset 0 .35cqw #c0fff7}
-nav{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}nav button{padding:11px 0;font-weight:600}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}nav button{padding:11px 0;font-weight:600}
 #settings{font-weight:600;padding:9px 5px;font-size:15px}.dialset{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:6px;margin:14px 0 0}.dialset .btn{padding:10px 4px}
 #dual,#link,#mail{margin-top:10px}#link{border:0;color:#666;background:#eeede9;font-size:13px}
 #turnLeft,#turnRight{font-size:18px}#notice{font-size:13px;min-height:22px}
@@ -26,10 +26,18 @@ body.dark aside,body.dark #unit{filter:brightness(.65)}
 .dark nav,.dark nav .active{background:#1114}
 @media(max-width:830px){aside{margin:5px auto 16px}header .flex{gap:8px}main{padding-top:48px}nav button{padding:10px 0;font-size:13px}#hint{min-height:43px}#notice{margin-bottom:0}}
 @media(max-width:480px){header svg{width:26px}header h1{font-size:18px;gap:6px}#power,#settings{font-size:13px;padding:9px 6px}aside{padding:16px}#unit{width:100%}.active:before{content:''}footer{display:none}h2{font-size:19px}}
+#subnav{display:flex;width:fit-content;max-width:100%;gap:4px;padding:4px;margin:-4px auto 12px;border:1px solid #0002;border-radius:12px;background:#faf9f6;color:#313739}
+#subnav button{font-weight:600;padding:9px 22px;font-size:14px;border-radius:8px}
+#subnav button[aria-pressed=true]{background:#ffdfc6;color:#7e310b}
+#subnav button[aria-pressed=true]:before{content:"";display:inline-block;background:#d46326;border-radius:50%;width:6px;height:6px;margin:0 7px 2px 0}
+#press{font-size:14px}.dialset{grid-template-columns:1fr minmax(94px,1.55fr) 1fr}
+@media(max-width:480px){#subnav button{padding:9px 17px}}
 </style>
 <header><h1><svg viewBox="0 0 34 30"><rect width="34" height="30" rx="8" fill="#25292c"/><circle cx="17" cy="14" r="9" fill="#ff8d4e"/><path d="M3 20h28M6 16h22M9 24h16" stroke="#25292c" stroke-width="2"/></svg>DeskMonitor</h1><div class=flex><span class=tag>ESP32-S3 &nbsp; / &nbsp; Simulator</span><button id=settings>Settings</button><button id=power class=btn>☾ &nbsp; Sleep</button></div></header>
 <main><section><div id=unit><button id=topKey aria-label="Top button, tap for blackout or hold for settings" title="Tap for blackout · Hold for settings"></button><canvas id=screen width=320 height=240 aria-label="Animated device screen"></canvas><button id=dial aria-label="Turn or press knob"></button><button id=key aria-label="K0 action, hold for sleep"></button><span class=mark>K0</span></div>
-<nav id=nav></nav><p id=hint></p></section>
+<nav id=nav aria-label="Main tabs"></nav>
+<div id=subnav role=group aria-label="Tab views" hidden><button id=overview></button><button id=detail></button></div>
+<p id=hint></p></section>
 <aside><h2 id=label>Drive</h2><p id=tip></p>
 <div class=dialset><button id=turnLeft aria-label="Turn left" class=btn>‹</button><button class=btn id=press aria-label="Press knob">Home</button><button id=turnRight aria-label="Turn right" class=btn>›</button></div>
 <button class="btn accent" id=go></button><button id=dual class=btn hidden></button>

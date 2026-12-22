@@ -1,4 +1,4 @@
-// Print: a preview of this week's strips. K0 prints them (never automatic).
+// Print: a preview of the selected week's strips. K0 prints them (never automatic).
 #include <stdio.h>
 #include <string.h>
 
@@ -7,12 +7,6 @@
 #include "widgets.h"
 
 using namespace pal;
-
-int32_t PrintWidget::weekToPrint(const Context& c) {
-  int32_t thisWeek = mondayOf(plannerDay(c.now));
-  if (c.data->valid && weekPublished(*c.data, thisWeek + 7)) return thisWeek + 7;
-  return thisWeek;
-}
 
 void PrintWidget::buildPreview(const AppData& d, int32_t monday) {
   memset(preview_, 0, sizeof(preview_));
@@ -46,7 +40,8 @@ uint32_t PrintWidget::frameMs(const Context& c) const {
 
 void PrintWidget::draw(LovyanGFX& g, const Context& c) {
   g.fillScreen(C(CARD_BG));
-  ui::header(g, c, "Print strips");
+  ui::header(g, c, "Week / Print");
+  ui::small(g, "Press knob to return to Week",160,228,PEACH,1,textdatum_t::top_center);
   const AppData& d = *c.data;
   if (!d.valid) {
     ui::text(g, "No schedule yet", SCREEN_W / 2, 110, LGREY, 2, textdatum_t::top_center);
@@ -60,6 +55,10 @@ void PrintWidget::draw(LovyanGFX& g, const Context& c) {
     return;
   }
   if (monday != cachedWeek_) buildPreview(d, monday);
+  if (monday != cachedWeek_) {
+    ui::text(g, "Preview unavailable",160,108,PEACH,1,textdatum_t::top_center);
+    return;
+  }
 
   int y0, y1;
   unsigned m0, d0, m1, d1;
@@ -137,6 +136,11 @@ Action PrintWidget::action(const Context& c, char* toast, size_t n) {
   }
   if (!c.timeValid || !weekReady(*c.data, weekToPrint(c))) {
     snprintf(toast, n, "Check schedule first");
+    return Action::None;
+  }
+  // Do not print an unseen week after a clock rollover or payload refresh.
+  if (cachedWeek_ != weekToPrint(c)) {
+    snprintf(toast, n, "Review the updated preview");
     return Action::None;
   }
   switch (c.print.state) {

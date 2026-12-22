@@ -10,7 +10,7 @@ static const int LX = 10, BX = 66, BW = 244, ROW0 = 46, ROW_H = 23, BAR_H = 17;
 void WeekWidget::draw(LovyanGFX& g, const Context& c) {
   g.fillScreen(C(CARD_BG));
   const AppData& d = *c.data;
-  int32_t monday = mondayOf(plannerDay(c.now)) + (showNext_ ? 7 : 0);
+  int32_t monday = shownMonday(c);
 
   int y0, y1;
   unsigned m0, d0, m1, d1;
@@ -19,6 +19,7 @@ void WeekWidget::draw(LovyanGFX& g, const Context& c) {
   char title[32];
   snprintf(title, sizeof(title), "%s %u/%u-%u/%u", showNext_ ? "Next" : "Week", m0, d0, m1, d1);
   ui::header(g, c, title);
+  ui::small(g,"Knob: print preview   K0: switch week",160,228,PEACH,1,textdatum_t::top_center);
 
   if (!d.valid || !weekPublished(d, monday)) {
     ui::text(g, showNext_ ? "Not posted yet" : "No schedule yet", SCREEN_W / 2, 110, LGREY, 2,

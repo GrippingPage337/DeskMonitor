@@ -17,6 +17,9 @@ class WeekWidget : public Widget {
   uint32_t frameMs(const Context&) const override { return 5000; }
   Action action(const Context& c, char* toast, size_t n) override;
   void enter(const Context&) override { showNext_ = false; }
+  int32_t shownMonday(const Context& c) const {
+    return mondayOf(plannerDay(c.now)) + (showNext_ ? 7 : 0);
+  }
 
  private:
   bool showNext_ = false;
@@ -48,12 +51,15 @@ class PrintWidget : public Widget {
   uint32_t frameMs(const Context& c) const override;
   Action action(const Context& c, char* toast, size_t n) override;
 
-  // The week K0 would print: next week once it's posted, else this one.
-  static int32_t weekToPrint(const Context& c);
+  explicit PrintWidget(const WeekWidget* source=nullptr) : source_(source) {}
+  int32_t weekToPrint(const Context& c) const {
+    return source_ ? source_->shownMonday(c) : mondayOf(plannerDay(c.now));
+  }
   // Forget the cached preview (call when new data arrives).
   void invalidate() { cachedWeek_ = INT32_MIN; }
 
  private:
+  const WeekWidget* source_;
   void buildPreview(const AppData& d, int32_t monday);
   static constexpr int PV_W = 128, PV_H = 141;  // one print, ~1/3 scale
   uint8_t preview_[2][(PV_W * PV_H + 7) / 8];
