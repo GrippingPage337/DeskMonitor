@@ -204,6 +204,7 @@ static Context makeContext(uint32_t nowMs) {
   if (c.timeValid) c.now = localFromEpoch(time(nullptr));
   c.net = net::status();
   c.print = printer::status();
+  c.indoor = room::reading();
   return c;
 }
 
@@ -260,6 +261,7 @@ void setup() {
   }
 
   input::begin();
+  room::begin();
   printer::begin();
 
   String cached;
@@ -364,6 +366,7 @@ void loop() {
   bool report=qidi::take(ds.job);
   kl135::update();
   uint32_t now=millis();
+  room::poll(now);
   Context c=makeContext(now);
   if (c.timeValid) {
     ds.epoch=double(time(nullptr));

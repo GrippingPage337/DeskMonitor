@@ -68,6 +68,19 @@ Settings control brightness (5–100%), dim and home timers (0 disables), Drive 
 
 **Moon** uses a mean lunar cycle to approximate the illuminated fraction and days until full. Drive uses the same phase at night. The preview uses sample Arizona dates.
 
+## Room temperature and humidity
+
+Optional SHT40 digital temperature/humidity breakout (I2C address 0x44). Use a 3.3 V compatible breakout with I2C pull-ups to 3.3 V. No additional Arduino library is needed. Weather displays local Fahrenheit temperature and relative humidity alongside the forecast; press the knob for Moon as before. The sensor is sampled every ten seconds with CRC validation, works offline, and reports a missing sensor instead of inventing readings. Set ENABLE_ROOM_SENSOR to 0 in config.h if you omit it. The simulator's room sliders are synthetic.
+
+| SHT40 breakout | ESP32-S3 |
+|---|---|
+| VIN / VCC | 3V3 |
+| GND | GND |
+| SDA | GPIO17 |
+| SCL | GPIO18 |
+
+Check that GPIO17 and GPIO18 are exposed on your particular board. Mount the breakout where it can measure fresh room air, away from the processor, TFT backlight, hot exhaust and direct sunlight. See [the case notes](case/README.md). Compare indoor readings with a reference thermometer after the device has warmed up. Datasheet: [Sensirion SHT4x](https://sensirion.com/media/documents/33FD6951/662A593A/HT_DS_Datasheet_SHT4x.pdf).
+
 ## Hardware and wiring
 
 - **Board:** a generic ESP32-S3 dev board. Check the module marking for flash and PSRAM. For example, N16R8 means 16 MB flash and 8 MB PSRAM.

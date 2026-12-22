@@ -71,3 +71,7 @@ Other settings are worth knowing:
 - **`depth`** is the case's depth, front to back. Left at 0, it's worked out from the parts.
 - **`wire_room`** is how much space is kept behind the module for wires.
 - **`esp_lift`** is how high the ESP32 sits above the floor. 24 mm leaves room for jumper plugs under pins that point down. Lower it if your board's pins point up or the wires are soldered.
+
+## Optional room sensor
+
+Use a small 3.3 V-compatible SHT40 breakout. Place it outside the enclosure on the cool side, or in a separate ventilated pocket with openings to ambient air and a divider from the warm electronics. Route four short wires to 3V3, GND, GPIO17 (SDA) and GPIO18 (SCL). Keep the sensor clear of glue, dust and the exhaust from the ESP32 and LCD. Existing rear vents are for the electronics and may carry warm air. Measure the exact breakout and connector before designing its clip or pocket; the main case geometry has not been changed for an unknown breakout.

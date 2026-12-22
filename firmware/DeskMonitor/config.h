@@ -39,6 +39,11 @@
 #define PIN_K0 15
 #define PIN_BLACKOUT 16   // optional normally-open switch to ground
 
+// Optional Sensirion SHT40 I2C breakout (3.3V, address 0x44).
+#define ENABLE_ROOM_SENSOR 1
+#define PIN_ROOM_SDA 17
+#define PIN_ROOM_SCL 18
+
 // CHECK: quadrature transitions per detent. EC11 knobs are usually 4; some are 2.
 #define ENCODER_STEPS_PER_DETENT 4
 // CHECK: set to 1 if turning right moves the wrong way.

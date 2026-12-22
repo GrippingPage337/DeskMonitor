@@ -41,8 +41,10 @@ function update(){
  $('mail').hidden=menu||off||![0,1].includes(page);
  $('scenario').hidden=menu||off||![0,1,2,3,6,8].includes(page);
  $('forecast').hidden=![0,2,3].includes(page);
+ $('roomSim').hidden=menu||off||page!==2;
+ $('roomValue').textContent=roomTemp.toFixed(1)+'°F';$('rhValue').textContent=roomRH+'%';
  $('tip').textContent=off?'Blackout leaves the board powered.':menu?'Brightness changes immediately. Settings are saved in this browser.':
- ['Sample shifts follow the 3 AM cutoff.','Choose the week with K0, then press the knob to preview the strips.','Adjust the forecast and time below.','Change the sky or time to see the road at night, at sunset or in the rain.',next?'Next week’s strips · Dec 28 – Jan 3':'This week’s strips · Dec 21 – 27','Sample tracks only. The hardware uses your Windows media session.','The estimated phase also appears in the Drive sky at night.','Try a completed or paused print. The real widget only reads printer status.','The four habits earn 120 XP plus a 50 XP daily bonus. 100 XP adds one mile.','Try disconnecting the PC. The ESP32 still controls these sample KL135 bulbs. Orange signals are weak.'][page];
+ ['Sample shifts follow the 3 AM cutoff.','Choose the week with K0, then press the knob to preview the strips.','Compare outside weather with sample room readings. Adjust both below.','Change the sky or time to see the road at night, at sunset or in the rain.',next?'Next week’s strips · Dec 28 – Jan 3':'This week’s strips · Dec 21 – 27','Sample tracks only. The hardware uses your Windows media session.','The estimated phase also appears in the Drive sky at night.','Try a completed or paused print. The real widget only reads printer status.','The four habits earn 120 XP plus a 50 XP daily bonus. 100 XP adds one mile.','Try disconnecting the PC. The ESP32 still controls these sample KL135 bulbs. Orange signals are weak.'][page];
  $('label').textContent=off?'Blackout':menu?'Settings':titles[page];
  [...$('nav').children].forEach((e,i)=>{e.classList.toggle('active',!menu&&roots[i]===root);e.setAttribute('aria-pressed',!menu&&roots[i]===root)});
  screenEl.style.filter='brightness('+(dim?Math.min(.18,prefs[0]/300):prefs[0]/100)+')';render()
@@ -149,6 +151,7 @@ $('turnLeft').onclick=()=>turn(-1);$('turnRight').onclick=()=>turn(1);$('press')
 $('link').onclick=()=>{if(page===5)cancel();connected=!connected;wake();notify(connected?'PC connected.':page===9?'PC offline. Local lights still work.':'PC offline.');update()};
 $('network').onchange=()=>{wake();cancel();edit=false;network=$('network').value;notify('Sample signal readings only.');update()};
 $('job').onchange=()=>{wake();job=$('job').value;progress=job==='Complete'?100:64;update()};
+for(let id of ['roomTemp','roomRH','roomOnline']) $(id).oninput=()=>{wake();roomTemp=+$('roomTemp').value;roomRH=+$('roomRH').value;roomOnline=$('roomOnline').checked;update()};
 for(let id of ['day','clock','sky'])$(id).oninput=()=>{
  wake();day=+$('day').value;if(id==='day')$('clock').value=({1:1023,2:465,4:1365,5:45,6:760})[day];
  minute=+$('clock').value;weather=$('sky').selectedIndex;temp=[68,60,56,54][weather]-(minute<480||minute>1120?12:0);update()};

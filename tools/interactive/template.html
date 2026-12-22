@@ -48,6 +48,7 @@ body.dark aside,body.dark #unit{filter:brightness(.65)}
 <div id=scenario><hr>
 <label for=day>Sample day</label><select id=day><option value=1>Tue · Evening shift</option><option value=2>Wed · Store meeting</option><option value=4>Fri · Closing shift</option><option value=5>Sat · After midnight</option><option value=6>Sun · Day off</option></select>
 <div class=flex><label for=clock>Arizona time</label><output id=time></output></div><input id=clock type=range min=0 max=1439 value=1023>
+<div id=roomSim hidden><label for=roomTemp>Room temperature · <output id=roomValue>72.4°F</output></label><input id=roomTemp type=range min=50 max=95 value=72.4 step=0.1><label for=roomRH>Room humidity · <output id=rhValue>38%</output></label><input id=roomRH type=range min=0 max=100 value=38><label><input id=roomOnline type=checkbox checked style="width:auto"> Sensor connected</label></div>
 <div id=forecast><label for=sky>Weather</label><select id=sky><option>Clear</option><option>Cloudy</option><option>Rain</option><option>Thunderstorm</option></select>
 </div></div><button class=btn id=mail>Load next week’s email</button></aside></main>
 <footer>Drag the knob or use ← → &nbsp; · &nbsp; Enter presses &nbsp; · &nbsp; Space for K0 &nbsp; · &nbsp; Tap the top for sleep or hold for settings</footer>

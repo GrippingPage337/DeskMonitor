@@ -13,7 +13,7 @@ function box(x,y,w,h,color){g.fillStyle=typeof color==='number'?C[color]:color;g
 function txt(s,x,y,size=15,color=1,align='left'){g.font='bold '+size+'px monospace';g.textAlign=align;g.textBaseline='top';g.fillStyle=C[color];g.fillText(s,x,y)}
 function circle(x,y,r,col){for(let i=-r;i<=r;i++){let w=Math.floor(Math.sqrt(r*r-i*i));box(x-w,y+i,2*w+1,1,col)}}
 let page=3,off=false,dim=false,angle=18,next=false,loaded=false,idle=performance.now(),toast='',until=0,honk=0,printing=0;
-let minute=1023,day=1,weather=0,temp=68;
+let minute=1023,day=1,weather=0,temp=68,roomTemp=72.4,roomRH=38,roomOnline=true;
 const current=['OFF','06:00pm-11:30pm','05:00pm-12:00am','OFF','05:30pm-01:30am','12:00pm-06:30pm','OFF'];
 const future=['10:00am-04:30pm','OFF','04:00pm-10:30pm','05:30pm-01:00am','OFF','11:00am-05:30pm','OFF'];
 function sample(rows,later){
@@ -83,8 +83,12 @@ function render(){
  w.days.forEach((r,i)=>{let y=70+i*20;if(!next&&i===pd)box(6,y-3,308,19,5);txt(DAY_NAMES[i],12,y,13,2);txt(shift(r),47,y,12);box(185,y+1,121,11,0);if(!r.off)box(185+(r.s-360)/12,y+1,Math.round((r.e-r.s)/12),11,3)});
  txt(dur(w.days.reduce((s,r)=>s+(r.off?0:r.e-r.s),0))+' scheduled',12,216,13,6);txt('Knob: Print',307,216,13,3,'right')
  }else if(page===2){
- txt(temp+'°F',12,50,36);txt(['Clear','Cloudy','Rain','Thunderstorm'][weather],12,93,18,3);txt('Tempe, AZ',306,55,15,1,'right');txt('7:20a / 5:25p',306,80,14,2,'right');txt('Knob: Moon',306,101,13,3,'right');
- for(let i=0;i<7;i++){let x=29+44*i;txt(DAY_NAMES[(day+i)%7],x,126,13,4,'center');circle(x,155,8,6);if(i===3||i===4||(!i&&weather))box(x-11,155,25,9,4);txt(''+[71,70,68,63,66,69,68][i],x,177,16,1,'center');txt(''+(46-i),x,197,12,4,'center');txt((!i&&weather>=2?90:[0,5,10,70,25,5,0][i])+'%',x,215,12,3,'center')}
+ txt('OUTSIDE',12,45,12,4);txt(temp+'°F',12,62,30);txt(['Clear','Cloudy','Rain','Storm'][weather],12,94,13,2);
+ box(163,45,1,71,5);txt('MY ROOM',174,45,12,3);
+ if(roomOnline){txt(roomTemp.toFixed(1)+'°F',174,62,24);txt(roomRH+'% RH',174,93,17,3)}
+ else {txt('No sensor',174,64,18,4);txt('Check SHT40',174,94,13,2)}
+ for(let i=0;i<7;i++){let x=29+44*i;txt(DAY_NAMES[(day+i)%7],x,126,13,4,'center');circle(x,153,8,6);if(i===3||i===4||(!i&&weather))box(x-11,153,25,9,4);txt(''+[71,70,68,63,66,69,68][i],x,169,16,1,'center');txt(''+(46-i),x,186,12,4,'center');txt((!i&&weather>=2?90:[0,5,10,70,25,5,0][i])+'%',x,200,12,3,'center')}
+ txt('7:20a / 5:25p',12,220,11,4);txt('Knob: Moon',308,220,11,3,'right');
  }else if(page>=5)extras(f);
  else{
  txt(next?'NEXT WEEK   DEC 28 – JAN 3':'THIS WEEK   DEC 21 – 27',160,44,14,3,'center');for(let j=0;j<2;j++)g.drawImage(paper,0,j*424,384,424,16+j*151,67,137,132);

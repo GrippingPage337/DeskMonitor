@@ -10,6 +10,7 @@
 #include <stdint.h>
 
 #include "model.h"
+#include "room.h"
 #include "palette.h"
 #include "timeutil.h"
 
@@ -41,6 +42,7 @@ struct Context {
   uint32_t ms = 0;  // monotonic milliseconds, for animation
   NetStatus net;
   PrintStatus print;
+  room::Reading indoor;
 };
 
 enum class Action : uint8_t { None, Refresh, Print };
