@@ -1,23 +1,27 @@
 # DeskMonitor
 
-A desk gadget on an ESP32-S3 with a 2.4" color screen and a knob. Turning the knob scrolls between watch-style widgets: Today, Week, Weather, Drive and Print. It also prints the week's work shifts as "day strips" on a Bluetooth sticker printer, sized for the paper planner.
+A USB-C desk display for an ESP32-S3, a 2.4-inch TFT and an EC11 encoder. Turn between Today, Week, Weather, Drive, Print, Now Playing, Moon, QIDI Q2, Habits and Kasa Lights.
+
+[Open the interactive simulator](https://deskmonitor-desert-driver.surprisingredwood67.chatgpt.site) · [Set up KL135 bulbs, the Q2 and optional Windows music](tools/bridge/README.md) · [Print the enclosure](case/README.md)
+
+The monitor can run on USB power alone. Wi-Fi supplies the clock, email schedule and weather. The Q2 and compatible KL135 bulbs communicate with the ESP32 on the local network. The default Windows companion only handles music. The X6 sticker printer uses Bluetooth after its compatibility is confirmed.
 
 ## Interactive edition · December 22
 
 [Open the private simulator](https://deskmonitor-desert-driver.surprisingredwood67.chatgpt.site) or download [DeskMonitor.html](tools/interactive/DeskMonitor.html) and open it locally. The standalone demo uses synthetic email, temperatures and dates. It embeds the real parser and the updated 125 × 44 Suburban sprite. Browser fonts, scenery and strip layout approximate the TFT and printer. No account access, network or device is needed to run the local file.
 
-Try **Sat · After midnight** at 12:45 AM on Today to see Friday’s shift still active. Select Drive and adjust time and weather. On Week, load the sample email, then use Print and press the orange K0 button to generate planner strips. Hold K0 for 0.8 seconds to sleep. Rebuild with `node tools/interactive/build.mjs` after changing the sprite, parser or browser code.
+Try **Sat · After midnight** at 12:45 AM on Today to see Friday’s shift still active. Select Drive and adjust time and weather. On Week, load the sample email, then use Print and press the orange K0 button to generate planner strips. Try Music with K0 locked. On Lights, disconnect the sample PC and turn a lamp on. Hold the black button on top for settings. Rebuild with `node tools/interactive/build.mjs` after changing the sprite, parser or browser code.
 
 ### Hardware changes
 
-- Use the S3 native USB data port and a data cable for power and serial. Check that the dock keeps supplying power with the laptop asleep. The X6 stays separate and charges independently. At 115200 baud with a newline, send `STATUS`, `OFF`, `WAKE`, `REFRESH` or `PAGE 0` through `PAGE 4` in widget order. No command can start a print.
-- Drive stays selected after 60 seconds. All views still dim after five minutes. Screen sleep persists through a reset. Disable these options via KEEP_DRIVE_IDLE and REMEMBER_DARK. Verify BLK is a logic input and confirm polarity before wiring. Use an opaque mask over always-on board LEDs if needed.
+- Use the S3 native USB data port and a data cable for power and serial. Check that the dock keeps supplying power with the laptop asleep. The X6 stays separate and charges independently. At 115200 baud with a newline, send `STATUS`, `OFF`, `WAKE`, `REFRESH` or `PAGE 0` through `PAGE 9` in widget order. No command can start a print.
+- Drive stays selected after 60 seconds. All views still dim after five minutes. Screen sleep persists through a reset. Use Settings to change pinning or dimming. REMEMBER_DARK controls sleep persistence. Verify BLK is a logic input and confirm polarity before wiring. Use an opaque mask over always-on board LEDs if needed.
 - Enable **Gmail API v1** under Apps Script Services. The new manifest declares it. If using a standard Cloud project, enable the Gmail API there too. Reauthorize and deploy the updated script. Verify the week's seven rows against the email before enabling printing. Unknown rows block printing. A +1 marks a next-day finish.
 - Set PRINTER_NAME to the exact advertised name. Confirm the X6 supports the AE30 service and AE01/AE02 characteristics, then test a print. Keep ENABLE_PRINTER at 0 until then. A Classic-only variant needs a different driver and an original ESP32 or PC bridge. Do not reuse the S3 pin map on a classic board.
 - The optional **EC11 left header** OpenSCAD preset estimates dimensions from the screenshot and a similar board. Confirm with calipers, including control centres, header and cable clearances. Render and print fit_test first. Keep the original defaults for the alternate board.
 - This revision has desktop checks only. Repeat the Arduino build and bench tests before relying on it. The older screenshots and test counts below describe the previous build.
 
-**Status (Dec 21, 2026):** the backend and firmware are written, tested on a PC, and compile for the ESP32-S3. **Nothing has run on the real hardware yet.** That starts Dec 28 with the [first-boot checklist](#first-boot-checklist-dec-28) below. [HANDOFF.md](HANDOFF.md) has the full plan and decisions.
+**Bench status** — the original five-page sketch had an S3 build. The ten-page changes have desktop checks only. Use the [first-boot checklist](#first-boot-checklist-dec-28) before relying on the display. [HANDOFF.md](HANDOFF.md) records the original design.
 
 | Today | Week | Weather |
 |---|---|---|
@@ -34,20 +38,30 @@ These are rendered on a PC by the same drawing code the board runs, from the rea
 | `backend/` | Google Apps Script web app. It reads the schedule emails from Gmail, gets the Tempe forecast, and returns compact JSON. Node tests in `backend/test`. |
 | `firmware/DeskMonitor/` | The Arduino sketch. Open `DeskMonitor.ino` in the Arduino IDE. |
 | `tools/host/` | Builds the firmware's drawing and data code on Linux, to run tests and render the previews. You don't need it to flash the board. |
-| `tools/sim/` | A web simulator of the board, built from the firmware's own frames by `make sim`. |
+| `tools/interactive/` | Current ten-screen interactive simulator and its single-file build. |
+| `tools/bridge/` | Optional PC integration, local setup instructions and tests. |
+| `tools/sim/` | Original five-screen web simulator of the board, built from the firmware's own frames by `make sim`. |
 | `case/` | A parametric 3D-printed case (OpenSCAD) with the screen tilted toward you. See [case/README.md](case/README.md). |
 | `docs/previews/`, `docs/case/` | The rendered previews of the screens and the case. |
 
 ## Controls
 
-| Input | Does |
+| Input | Action |
 |---|---|
-| Turn the knob | Next or previous widget |
-| Press the knob | Go to Today |
-| **K0** (square button) | The widget's action: refresh (Today, Weather), next week (Week), honk (Drive), print (Print) |
-| Hold **K0** | Screen off. Press any button to turn it back on |
+| Turn or press the knob while browsing | Turn to switch pages. Press to return to Today. |
+| K0 on Today, Weather, Week, Drive or Print | Refresh, switch published weeks, honk or print according to the page. |
+| K0 on Now Playing | Lock or unlock. Turn for volume, press once for play/pause, twice within 320 ms for next track. |
+| K0 on Moon or QIDI | Compare today with seven days ahead, or request a read-only printer update. |
+| K0 on Habits | Lock or unlock. Turn to choose a row and press to mark or undo today's check. |
+| K0 on Lights | Lock or unlock. Turn to choose a bulb. Press once for power or twice to enter dimming. Press to leave dimming. |
+| Tap the top switch | Blackout or wake, even while locked. The board stays powered. Holding K0 also toggles blackout. |
+| Hold the top switch for 0.8 seconds | Open settings. Turn to select and press to edit. Use K0, Save & exit, or hold the top switch again to save. |
 
-After 60 seconds idle all views except Drive return to Today. After 5 minutes it dims, and the next touch only wakes it.
+Settings control brightness (5–100%), dim and home timers (0 disables), Drive pinning and the trip display. Defaults are a one-minute return to Today and five-minute dim. Locked pages and Settings stay selected. A locked knob remains functional while dimmed. Blackout cancels pending clicks and leaves the next press for waking.
+
+**Weekly check-ins** use the same 3 AM local day boundary as the planner. Workout earns 25 XP, reading 20 minutes earns 15, Fusion practice earns 50 and study earns 30. Complete all four for 50 more. Undoing removes the matching points and bonus. Each 100 XP is one virtual mile on the Suburban. On Monday at 3 AM the grid resets and the trip total carries forward in flash. Edit the four names and values in `desk.h` to personalize them. The simulator uses a fixed sample week and its own browser storage.
+
+**Moon** uses a mean lunar cycle to approximate the illuminated fraction and days until full. Drive uses the same phase at night. The preview uses sample Arizona dates.
 
 ## Hardware and wiring
 
@@ -69,6 +83,7 @@ This wiring hasn't been tried yet. It avoids strapping pins (0, 3, 45, 46), USB 
 | B | 5 | Encoder phase B |
 | PUSH | 6 | Encoder press |
 | K0 | 15 | Square button |
+| Blackout | 16 | Separate normally open, momentary top switch between GPIO16 and GND |
 | VCC | 3V3 | Check whether the module wants 5 V |
 | GND | GND | |
 
@@ -93,7 +108,7 @@ The encoder and button pins use the ESP32's internal pull-ups.
    | PSRAM | **OPI PSRAM** for R8 modules, **QSPI PSRAM** for R2, Disabled if none |
    | Partition Scheme | **Minimal SPIFFS (1.9MB APP with OTA/128KB SPIFFS)** |
 
-   The partition scheme keeps two app slots for over-the-air updates. The sketch uses about 1.2 MB of the 1.9 MB slot, or 1.4 MB with the printer turned on.
+   The partition scheme keeps two app slots for over-the-air updates. Check the reported size with your enabled integrations before choosing a final partition layout.
 4. **Secrets.** Copy `secrets.example.h` to `secrets.h` in the same folder and fill in your Wi-Fi details, the backend URL and key, and an OTA password. Git ignores `secrets.h`.
 5. Open `firmware/DeskMonitor/DeskMonitor.ino`, plug in the board's USB port (not the UART port, if it has two), and click **Upload**.
 
@@ -135,7 +150,8 @@ Work through these in order. Each one names the setting in `config.h` to change 
 5. **Knob:**
    - Wrong direction: set `ENCODER_REVERSE` to 1.
    - Two widgets per click, or a click that does nothing: change `ENCODER_STEPS_PER_DETENT` (4 or 2).
-   - Then check that pressing the knob goes to Today, K0 refreshes, and holding K0 turns the screen off.
+   - Then check Today, K0 refresh, a top-button tap to black out and wake, and a hold to open Settings. Confirm that a reset while dark stays dark.
+   - Test direct lighting with the laptop disconnected. Connect USB data and start the Windows companion only after testing standalone operation.
 6. **Data.** Deploy the backend, fill in `secrets.h`, and flash again. Today should show the next shift within a few seconds of Wi-Fi connecting. If it doesn't, the Serial Monitor prints the reason (for example `Backend HTTP 401` or a TLS error).
 7. **Printer**, once the rest works:
    1. Set `ENABLE_PRINTER` to 1 and flash.

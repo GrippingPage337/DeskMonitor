@@ -11,6 +11,12 @@ The model is one OpenSCAD file, [`deskmonitor_case.scad`](deskmonitor_case.scad)
 
 With the default numbers it's about 101 mm wide, 97 mm deep and 64 mm tall.
 
+## Top blackout switch
+
+The roof now takes a normally open momentary switch. The default opening is 7.2 mm at 74% of the case width. Measure the threaded barrel, retention nut, maximum panel thickness and internal body including wire bends. Adjust `blackout_d` and `blackout_x` before slicing. Set `blackout_d = 0` to omit it. The stand-in in assembly view is approximate. The older pictures above predate the switch.
+
+With power removed, connect one switch terminal to GPIO16 and the other to ground. The firmware enables the internal pull-up. Tap for blackout and hold for 0.8 s for Settings. Check clearance against the PCB, clamp posts and cable before tightening. The face fit test does not include the roof. Check the roof cutout separately. Use opaque filament or a removable light shield for any permanent board LEDs.
+
 ## Measure first
 
 The module and dev-board sizes are guesses from seller listings, which disagree with each other. Before printing the case:
