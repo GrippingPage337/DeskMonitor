@@ -2,6 +2,21 @@
 
 A desk gadget on an ESP32-S3 with a 2.4" color screen and a knob. Turning the knob scrolls between watch-style widgets: Today, Week, Weather, Drive and Print. It also prints the week's work shifts as "day strips" on a Bluetooth sticker printer, sized for the paper planner.
 
+## Interactive edition · December 22
+
+[Open the private simulator](https://deskmonitor-desert-driver.surprisingredwood67.chatgpt.site) or download [DeskMonitor.html](tools/interactive/DeskMonitor.html) and open it locally. The standalone demo uses synthetic email, temperatures and dates. It embeds the real parser and the updated 125 × 44 Suburban sprite. Browser fonts, scenery and strip layout approximate the TFT and printer. No account access, network or device is needed to run the local file.
+
+Try **Sat · After midnight** at 12:45 AM on Today to see Friday’s shift still active. Select Drive and adjust time and weather. On Week, load the sample email, then use Print and press the orange K0 button to generate planner strips. Hold K0 for 0.8 seconds to sleep. Rebuild with `node tools/interactive/build.mjs` after changing the sprite, parser or browser code.
+
+### Hardware changes
+
+- Use the S3 native USB data port and a data cable for power and serial. Check that the dock keeps supplying power with the laptop asleep. The X6 stays separate and charges independently. At 115200 baud with a newline, send `STATUS`, `OFF`, `WAKE`, `REFRESH` or `PAGE 0` through `PAGE 4` in widget order. No command can start a print.
+- Drive stays selected after 60 seconds. All views still dim after five minutes. Screen sleep persists through a reset. Disable these options via KEEP_DRIVE_IDLE and REMEMBER_DARK. Verify BLK is a logic input and confirm polarity before wiring. Use an opaque mask over always-on board LEDs if needed.
+- Enable **Gmail API v1** under Apps Script Services. The new manifest declares it. If using a standard Cloud project, enable the Gmail API there too. Reauthorize and deploy the updated script. Verify the week's seven rows against the email before enabling printing. Unknown rows block printing. A +1 marks a next-day finish.
+- Set PRINTER_NAME to the exact advertised name. Confirm the X6 supports the AE30 service and AE01/AE02 characteristics, then test a print. Keep ENABLE_PRINTER at 0 until then. A Classic-only variant needs a different driver and an original ESP32 or PC bridge. Do not reuse the S3 pin map on a classic board.
+- The optional **EC11 left header** OpenSCAD preset estimates dimensions from the screenshot and a similar board. Confirm with calipers, including control centres, header and cable clearances. Render and print fit_test first. Keep the original defaults for the alternate board.
+- This revision has desktop checks only. Repeat the Arduino build and bench tests before relying on it. The older screenshots and test counts below describe the previous build.
+
 **Status (Dec 21, 2026):** the backend and firmware are written, tested on a PC, and compile for the ESP32-S3. **Nothing has run on the real hardware yet.** That starts Dec 28 with the [first-boot checklist](#first-boot-checklist-dec-28) below. [HANDOFF.md](HANDOFF.md) has the full plan and decisions.
 
 | Today | Week | Weather |
@@ -32,7 +47,7 @@ These are rendered on a PC by the same drawing code the board runs, from the rea
 | **K0** (square button) | The widget's action: refresh (Today, Weather), next week (Week), honk (Drive), print (Print) |
 | Hold **K0** | Screen off. Press any button to turn it back on |
 
-After 60 seconds idle the screen goes back to Today. After 5 minutes it dims, and the next touch only wakes it.
+After 60 seconds idle all views except Drive return to Today. After 5 minutes it dims, and the next touch only wakes it.
 
 ## Hardware and wiring
 
