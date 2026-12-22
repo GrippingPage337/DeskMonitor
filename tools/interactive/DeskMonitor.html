@@ -10,16 +10,38 @@
 nav{display:flex;justify-content:space-between;margin:55px auto 18px;background:#0000000c;border-radius:15px;padding:5px}nav button{flex:1;padding:13px 0;border-radius:11px;font-size:15px}nav .active,.strong{background:#252a2c;color:white;font-weight:bold}.active:before{content:'• ';color:#ff8d47}
 #hint{text-align:center;font-size:15px;min-height:36px;line-height:1.5;margin:0}aside{background:#faf9f6;border:1px solid #0001;color:#262a2d;border-radius:22px;padding:24px;box-shadow:0 6px 20px #29241608}h2{font-size:22px;letter-spacing:-.6px;margin:0 0 5px}p{line-height:1.5}aside p{font-size:14px;color:#626866;margin:5px 0 20px}label{display:block;margin:18px 0 7px;color:#666964}select,.btn{width:100%;background:white;padding:12px;border:1px solid #d2d3d2;border-radius:10px;font-weight:500;font-size:15px}.btn{font-weight:bold}.strong{background:#24292c;color:white;border:0}.accent{background:#ff8d4e;border:1px solid #ed823e;color:#231f1a}#power{width:auto;padding:10px 14px;color:#222}input{width:100%;accent-color:#e36b2e}hr{border:0;border-top:1px solid #ddd;margin:20px 0}#notice{margin:12px 0 0;min-height:42px}#ticket{max-height:60vh;max-width:100%;image-rendering:pixelated;display:block;margin:15px auto;box-shadow:0 3px 16px #0002}dialog{border:none;border-radius:20px;width:min(460px,95vw);background:#f5f4ee;color:#232728}dialog::backdrop{background:#1119}#paper{overflow:hidden}dialog a{color:inherit}#go{margin-top:10px}#time{font:bold 15px monospace}footer{text-align:center;font-size:14px;opacity:.72;padding:0 5% 30px}
 @media(max-width:830px){main{display:block;max-width:645px}aside{margin:15px 0}header{padding:16px 0}.tag{display:none}nav{margin:41px auto 12px}nav button{font-size:14px;padding:11px 0}#hint{font-size:14px}h1{font-size:21px}}
+[hidden]{display:none!important}
+#topKey{position:absolute;top:-5.8%;left:69%;width:12%;height:8%;touch-action:none;-webkit-touch-callout:none}
+#topKey:before{content:"";position:absolute;inset:28% 8% 14%;border-radius:6px 6px 1px 1px;background:linear-gradient(#4b5052,#171919);box-shadow:0 -.32cqw #656869,0 .25cqw #1113}
+#topKey:active:before{inset:44% 8% 16%}
+#key.lit{background:#74e7c7;box-shadow:0 .7cqw #19715f,0 .2cqw 0 1cqw #252626,0 1.6cqw 1cqw #1116,inset 0 .35cqw #c0fff7}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}nav button{padding:11px 0;font-weight:600}
+#settings{font-weight:600;padding:9px 5px;font-size:15px}.dialset{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:6px;margin:14px 0 0}.dialset .btn{padding:10px 4px}
+#dual,#link,#mail{margin-top:10px}#link{border:0;color:#666;background:#eeede9;font-size:13px}
+#turnLeft,#turnRight{font-size:18px}#notice{font-size:13px;min-height:22px}
+main{padding:clamp(42px,6vh,80px) 0 25px}
+#hint{min-height:46px;max-width:520px;margin:auto}
+#tip{margin-bottom:8px}aside{align-self:center}aside label{margin-top:13px}hr{margin:16px 0 5px}
+body.dark aside,body.dark #unit{filter:brightness(.65)}
+.dark nav,.dark nav .active{background:#1114}
+@media(max-width:830px){aside{margin:5px auto 16px}header .flex{gap:8px}main{padding-top:48px}nav button{padding:10px 0;font-size:13px}#hint{min-height:43px}#notice{margin-bottom:0}}
+@media(max-width:480px){header svg{width:26px}header h1{font-size:18px;gap:6px}#power,#settings{font-size:13px;padding:9px 6px}aside{padding:16px}#unit{width:100%}.active:before{content:''}footer{display:none}h2{font-size:19px}}
 </style>
-<header><h1><svg viewBox="0 0 34 30"><rect width="34" height="30" rx="8" fill="#25292c"/><circle cx="17" cy="14" r="9" fill="#ff8d4e"/><path d="M3 20h28M6 16h22M9 24h16" stroke="#25292c" stroke-width="2"/></svg>DeskMonitor</h1><div class=flex><span class=tag>ESP32-S3 &nbsp; / &nbsp; Simulator</span><button id=power class=btn>☾ &nbsp; Sleep</button></div></header>
-<main><section><div id=unit><canvas id=screen width=320 height=240 aria-label="Animated device screen"></canvas><button id=dial aria-label="Drag to switch views or press to go home"></button><button id=key aria-label="K0 action, hold for sleep"></button><span class=mark>K0</span></div>
+<header><h1><svg viewBox="0 0 34 30"><rect width="34" height="30" rx="8" fill="#25292c"/><circle cx="17" cy="14" r="9" fill="#ff8d4e"/><path d="M3 20h28M6 16h22M9 24h16" stroke="#25292c" stroke-width="2"/></svg>DeskMonitor</h1><div class=flex><span class=tag>ESP32-S3 &nbsp; / &nbsp; Simulator</span><button id=settings>Settings</button><button id=power class=btn>☾ &nbsp; Sleep</button></div></header>
+<main><section><div id=unit><button id=topKey aria-label="Top button, tap for blackout or hold for settings" title="Tap for blackout · Hold for settings"></button><canvas id=screen width=320 height=240 aria-label="Animated device screen"></canvas><button id=dial aria-label="Turn or press knob"></button><button id=key aria-label="K0 action, hold for sleep"></button><span class=mark>K0</span></div>
 <nav id=nav></nav><p id=hint></p></section>
-<aside><h2>Try the device</h2><p>Drag the dial or swipe the screen. Press the dial to go home. Hold the orange button to sleep.</p>
+<aside><h2 id=label>Drive</h2><p id=tip></p>
+<div class=dialset><button id=turnLeft aria-label="Turn left" class=btn>‹</button><button class=btn id=press aria-label="Press knob">Home</button><button id=turnRight aria-label="Turn right" class=btn>›</button></div>
+<button class="btn accent" id=go></button><button id=dual class=btn hidden></button>
+<p id=notice role=status>Demo only · No connected devices.</p>
+<button class=btn hidden id=link></button>
+<div id=qsim hidden><label for=job>Sample Q2 job</label><select id=job><option>Printing</option><option>Paused</option><option>Complete</option><option>Offline</option></select></div>
+<div id=scenario><hr>
 <label for=day>Sample day</label><select id=day><option value=1>Tue · Evening shift</option><option value=2>Wed · Store meeting</option><option value=4>Fri · Closing shift</option><option value=5>Sat · After midnight</option><option value=6>Sun · Day off</option></select>
 <div class=flex><label for=clock>Arizona time</label><output id=time></output></div><input id=clock type=range min=0 max=1439 value=1023>
-<label for=sky>Weather</label><select id=sky><option>Clear</option><option>Cloudy</option><option>Rain</option><option>Thunderstorm</option></select>
-<hr><button class=btn id=mail>Load next week’s email</button><button class="btn accent" id=go></button><p id=notice role=status>Sample data only. No live email or printer connection.</p></aside></main>
-<footer>Turn with ← and → &nbsp; · &nbsp; Enter for home &nbsp; · &nbsp; Space for K0 &nbsp; · &nbsp; S for sleep</footer>
+<div id=forecast><label for=sky>Weather</label><select id=sky><option>Clear</option><option>Cloudy</option><option>Rain</option><option>Thunderstorm</option></select>
+</div></div><button class=btn id=mail>Load next week’s email</button></aside></main>
+<footer>Drag the knob or use ← → &nbsp; · &nbsp; Enter presses &nbsp; · &nbsp; Space for K0 &nbsp; · &nbsp; Tap the top for sleep or hold for settings</footer>
 <dialog id=slip><div class=flex><h2>Planner strips</h2><button onclick="document.querySelector('dialog').close()">Close ✕</button></div><div id=paper><canvas id=ticket width=384 height=866></canvas></div><div class=flex><span>384 × 866 dots</span><a id=save download="Planner.png">Save PNG</a></div></dialog>
 <script>const truck=["..........00hhhh0000000000000000hhhh0000000000000000000hhhh000000000000hhhh..................................................","............hhhh................hhhh...................hhhh............hhhh..................................................","........0000000000000000000000000000000000000000000000000000000000000000000000000000.........................................","......00777777777777777777777777777777777777777777777777777777777777777777777777777000000....................................","......00777777777777777777777777777777777777777777777777777777777777777777777777777000000....................................","....006hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh66hhhhhhhhhhhhhhhhh66d66hhhhhhhhhhhhhhhhhh666666000..................................","....006hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh6555hhhhhhhhhhhhhhhh6d6555hhhhhhhhhhhhhhhh666666000..................................","....006hhhhhhhhhhhhhhhhhhhhhh1111hhhhhhh6hhhhhhhhhhhhhhhhhhh6d66111111111ddd11111111166666000................................","....0hhhhhhhhhhhhhhhhhhhhhhhh1111hhhhhhh6hhhhhhhhhhhhhhhhhhh6d66111111111ddd11111111166666000................................","....0hhhhhhhhhhhhhhhhhhhhhh1111hhhhhhhh66hhhhhhhhhhhhhhhhhhh6d661111111ddd111111111111166666000..............................","...00hhhhhhhhhhhhhhhhhhhhhh1111hhhhhhhh66hhhhhhhhhhhhhhhhhhh6d661111111ddd111111111111166666000..............................","...00hhhhhhhhhhhhhhhhhhhh1111hhhhhhhhhh66hhhhhhhhhhhhhhhhhhh6d6611111ddd1111111111111111166666000............................","...00hhhhhhhhhhhhhhhhhhhh1111hhhhhhhh6666hhhhhhhhhhhhhhhhhhh6d6611111ddd1111111111111111166666000............................","...00hhhhhhhhhhhhhhhhhh1111hhhhhhhhhh6666hhhhhhhhhhhhhhhhhhh6d66111ddd11111111111111116666606666000..........................","...00hhhhhhhhhhhhhhhhhh1111hhhhhhhhhh66666hhhhhhhhhhhhhhhhhh6d66111ddd11111111111111116666606666000..........................","...00hhhhhhhhhhhhhhhh1111hhhhhhhhhhhh66666hhhhhhhhhhhhhhhhhh6d661ddd111111111111111111666660166666000........................","...00hhhhhhhhhhhhhhhh1111hhhhhhhhhhhh60066hhhhhhhhhhhhhhhhhh6d661ddd1111111111111111110000001666660000000000000000...........","..08806666666666666666666666666666666666666666666666666666666d666666666666666666666666000000777777777777777777777770000000...","..088077777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777770000000...","..0880666666666666666666666666666666666d666666666666666666666d666666666666666666666666666d66666666666666666666666666666660...",".00880666666666666666666666666666666666d666666666666666666666d666666666666666666666666666d6666666666666666666666666600000000.",".00880666666666666666666666666666666666d666655555566666666666d666655555566666666666666666d6666666666666666666666666677777700.",".00880666666667777777777777777777777666d666677777566666666666d66667777756666666666666666777777777777777777777766666677777700.",".00880666666667777777777777777777777666d666655555566666666666d66665555556666666666666666777777777777777777777766666677777700.",".007706dddd6d660000000000000000000066d6d666666666666666666666d666666666666666666666666d660000000000000000000066d666600000000.",".007706d66d6d660000000000000000000066d6d666666666666666666666d666666666666666666666666d660000000000000000000066d666666666600.",".008805d66d5d600000000000000000000006d5d555555555555555555555d555555555555555555555555d600000000000000000000006d556609999900.",".00880ddddddd600000000000h00000000006dddddddddddddddddddddddddddddddddddddddddddddddddd600000000000h00000000006ddddd09999900.",".00000ddddddd600000000hhhhhhh00000006d7d777777777777777777777d777777777777777777777777d600000000hhhhhhh00000006ddddd00000000.","777777777776d60000000hhhh6hhhh0000006d6d666666666666666666666d666666666666666666666666d60000000hhhh6hhhh0000006d6667777777777","666666666666d6000000hh6666666hh000006dmdmmmmmmmmmmmmmmmmmmmmmdmmmmmmmmmmmmmmmmmmmmmmmmd6000000hh6666666hh000006dmmm6666666666","666666666666d600000hh666666666hh00006dmdmmmmmmmmmmmmmmmmmmmmmdmmmmmmmmmmmmmmmmmmmmmmmmd600000hh666666666hh00006dmmm6666666666","6666666666660000000hh666666666hh0000000000000000000000000000000000000000000000000000000000000hh666666666hh0000000006666666666",".000000000000000000hh666666666hh0000555555555555555555555555555555555555555555555555550000000hh666666666hh000000000000000000.",".00000000000000000hh66666666666hh00000000000000000000000000000000000000000000000000000000000hh66666666666hh00000000000000000.",".................00hh666666666hh00..00000000000000000000000000000000000000000000000000.....00hh666666666hh00.................",".................00hh666666666hh00.........................................................00hh666666666hh00.................",".................00hh666666666hh00.........................................................00hh666666666hh00.................",".................000hh6666666hh000.........................................................000hh6666666hh000.................","000000000000000000000hhhh6hhhh00000000000000000000000000000000000000000000000000000000000000000hhhh6hhhh000000000000000000000","0000000000000000000000hhhhhhh0000000000000000000000000000000000000000000000000000000000000000000hhhhhhh0000000000000000000000","0000000000000000000000000h0000000000000000000000000000000000000000000000000000000000000000000000000h0000000000000000000000000",".......000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000..........",".........................0.........................................................................0........................."],colors=["#000000","#1D2B53","#7E2553","#008751","#AB5236","#5F574F","#C2C3C7","#FFF1E8","#FF004D","#FFA300","#FFEC27","#00E436","#29ADFF","#83769C","#FF77A8","#FFCCAA","#291814","#111D35","#422136","#125359","#742F29","#49333B","#A28879","#F3EF7D","#BE1250","#FF6C24","#A8E72E","#00B543","#065AB5","#754665","#FF6E59","#FF9D81"];
 var DAY_NAMES = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
@@ -257,7 +279,11 @@ function mergeSchedules(emails, today) {
 /** "2026-12-20T07:17" -> 437 (minutes after local midnight). */
 
 const $=id=>document.getElementById(id),screenEl=$('screen'),g=screenEl.getContext('2d'),paper=$('ticket'),p=paper.getContext('2d');
-const pages=['Today','Week','Weather','Drive','Print'], hints=['Refresh the schedule and forecast','Switch between published weeks','Refresh the forecast','Honk with a speech bubble','Print the planner strips'];
+const pages=['Today','Week','Weather','Drive','Print','Music','Moon','QIDI','Habits','Lights'];
+const titles=pages.slice();titles[5]='Now Playing';titles[7]='QIDI Q2';titles[9]='Kasa lights';
+const hints=['Refresh the schedule and forecast','Switch between published weeks','Refresh the forecast','Honk with a speech bubble','Print the planner strips',
+'Press K0 to lock the knob to your music.','Press K0 to see the Moon in seven days.',
+'Press K0 to check your print.','Press K0 to select a habit.','Press K0 to select a light.'];
 const pad=v=>('0'+v).slice(-2), time=(m)=>((Math.floor(m/60)%12)||12)+':'+pad(m%60)+(m%1440>=720?' PM':' AM'),dur=m=>Math.floor(m/60)+'h '+pad(m%60)+'m';
 const C=['#10182f','#f9eedb','#ffa15e','#81e6cd','#99adce','#293b58','#fdda69'];
 function box(x,y,w,h,color){g.fillStyle=typeof color==='number'?C[color]:color;g.fillRect(Math.round(x),Math.round(y),w,h)}
@@ -279,7 +305,7 @@ function drive(f){
  const dark=minute<400||minute>1085,gold=!dark&&(minute<480||minute>1000),rain=weather>=2;
  const sky=dark?['101431','181e48','222e61','394276','565885']:weather?['253453','394864','53657d','728798','a4b2bf']:gold?['342853','673b78','aa4f7f','ed7367','ffb361']:['16558b','267db7','399bd7','67bfe7','b4e1ea'];
  sky.forEach((c,i)=>{box(0,i*33,320,34,'#'+c);if(i)for(let j=0;j<320;j+=4)box(j,i*33-2,2,2,'#'+c)});
- if(dark&&!weather){for(let i=0;i<63;i++)box((i*43)%320,55+(i*i*19)%77,2,1,i%7===Math.floor(f/10)%7?4:1);circle(239,90,17,1);circle(247,85,15,'#222e61')}
+ if(dark&&!weather){for(let i=0;i<63;i++)box((i*43)%320,55+(i*i*19)%77,2,1,i%7===Math.floor(f/10)%7?4:1);disk(239,90,17,cycle(),5)}
  if(!weather&&!dark){let sx=Math.round(55+205*(minute-400)/685),sy=gold?106:88;circle(sx,sy,gold?30:20,6);circle(sx,sy-3,gold?27:18,1);if(gold)for(let j=0;j<4;j++)box(sx-30,sy+4+j*6,61,2,'#ef866e')}
  for(let i=0;i<(weather?8:dark?0:2);i++){let x=(i*173+150+440-f/3%440)%440-100,y=74+i*37%48,b=weather?'#404e69':gold?'#ae4e76':1;box(x,y,73,5,b);box(x+10,y-5,42,6,b);box(x+16,y-10,21,6,b)}
  for(let l=0;l<2;l++)for(let x=0;x<320;x+=2){let q=x+f*(l?.6:.18),h=Math.round((l?Math.min(33,15+20*Math.sin(q*.047)+7*Math.cos(q*.09)):31+13*Math.sin(q*.038)+8*Math.sin(q*.086)+4*Math.cos(q*.24))/2)*2;
@@ -294,6 +320,7 @@ function drive(f){
  if(rain)for(let j=0;j<88;j++){let xx=(j*53+320-f*3%320)%320,yy=53+(j*j*17+f*8)%190;box(xx,yy,1,3,4);box(xx-1,yy+3,1,3,4)}
  if(weather===3){for(let j=0;j<30;j++)box(249-j/2+(j>=14?6:0),84+j,3,1,6);box(242,98,8,2,6)}
  txt(time(minute),10,10,28);txt(DAY_NAMES[day]+'  DEC '+(21+day),12,45,14);txt(temp+'°F',310,12,23,1,'right');txt(['CLEAR','CLOUDY','RAIN','STORM'][weather],310,43,14,6,'right');
+ if(prefs[4])txt('TRIP '+Math.floor(weekScore()/100)+' MI',12,63,12,6);
  if(performance.now()<honk){box(x+65,126,66,26,1);box(x+72,151,8,6,1);txt('HONK!',x+73,131,16,0)}
 }
 function receipt(){
@@ -315,11 +342,12 @@ function receipt(){
 const shift=r=>!r?'PENDING':r.off?'OFF':time(r.s).replace(' ','').slice(0,-1)+'–'+time(r.e).replace(' ','').slice(0,-1)+(r.e>=1440?' +1':'');
 function render(){
  const now=performance.now(),f=Math.floor(now/50),pd=minute<180?day-1:day,m=minute<180?minute+1440:minute;
- box(0,0,320,240,0);
+ box(0,0,320,240,off?'#000':0);
  if(off)return;
+ if(menu)return settings();
  if(page===3)drive(f);
  else{
- txt(pages[page].toUpperCase(),12,10,18,2);txt(page===0?DAY_NAMES[day]+' DEC '+(21+day):time(minute),308,12,15,1,'right');box(12,36,296,2,5);
+ txt(titles[page].toUpperCase(),12,10,18,2);txt(page===0?DAY_NAMES[day]+' DEC '+(21+day):time(minute),308,12,15,1,'right');box(12,36,296,2,5);
  if(page===0){
  let r=weekA.days[pd],wait=r?.s-m,left=r?.e-m;
  txt(time(minute),12,50,42);txt(temp+'°F',307,61,19,6,'right');
@@ -334,54 +362,261 @@ function render(){
  }else if(page===2){
  txt(temp+'°F',12,50,36);txt(['Clear','Cloudy','Rain','Thunderstorm'][weather],12,93,18,3);txt('Tempe, AZ',306,55,15,1,'right');txt('7:20a / 5:25p',306,83,14,2,'right');
  for(let i=0;i<7;i++){let x=29+44*i;txt(DAY_NAMES[(day+i)%7],x,126,13,4,'center');circle(x,155,8,6);if(i===3||i===4||(!i&&weather))box(x-11,155,25,9,4);txt(''+[71,70,68,63,66,69,68][i],x,177,16,1,'center');txt(''+(46-i),x,197,12,4,'center');txt((!i&&weather>=2?90:[0,5,10,70,25,5,0][i])+'%',x,215,12,3,'center')}
- }else{
+ }else if(page>=5)extras(f);
+ else{
  txt(loaded?'NEXT WEEK   DEC 28 – JAN 3':'THIS WEEK   DEC 21 – 27',160,44,14,3,'center');for(let j=0;j<2;j++)g.drawImage(paper,0,j*424,384,424,16+j*151,67,137,132);
  txt(printing?'Printing '+Math.min(100,Math.floor((now-printing)/22))+'%':'Press K0 to print',160,212,15,6,'center')
  }}
  if(now<until){box(12,201,296,33,0);txt(toast,160,209,15,6,'center')}
 }
+
+// DeskMonitor's other pages. Device inputs stay local to this demo.
+const limit=(v,a,b)=>Math.min(b,Math.max(a,v)),wrap=(i,n)=>(i%n+n)%n;
+const tracks=[['Desert Static','Night Drive Club'],['Mile Marker 87','East Valley'],['After Hours','Copper State']];
+const lamps=[{name:'Desk',on:true,level:75},{name:'Bedside',on:false,level:45},{name:'Window',on:true,level:-1}];
+const habits=['Workout','Read 20m','Fusion','Study'],points=[25,15,50,30];
+let weekly=[5,0,0,0,0,0,0],prefs=[100,5,1,1,1];
+let menu=false,lock=false,row=0,edit=false,wait=null,moonNext=false,connected=true;
+let playing=true,track=0,volume=42,progress=64,job='Printing';
+const weekScore=()=>weekly.reduce((sum,mask)=>sum+points.reduce((v,n,i)=>v+((mask>>i)&1)*n,0)+(mask===15?50:0),0);
+const plannerIndex=()=>day-(minute<180?1:0);
+const settingsLabels=['Brightness','Idle dim','Go home','Pin Drive','Trip miles','Save & exit'];
+try{
+ const saved=JSON.parse(localStorage.getItem('desk-v2')||'null');
+ if(saved?.weekly?.length===7 && saved.weekly.every(n=>Number.isInteger(n)&&n>=0&&n<16))weekly=saved.weekly;
+ if(saved?.prefs?.length===5&&saved.prefs.every((n,i)=>Number.isInteger(n)&&n>=(i===0?5:0)&&n<=[100,30,30,1,1][i]))prefs=saved.prefs;
+}catch{}
+function savePrefs(){try{localStorage.setItem('desk-v2',JSON.stringify({weekly,prefs}))}catch{}}
+function cycle(plus=0){
+ const utc=Date.UTC(2026,11,21+day+plus,7, minute);
+ return wrap((utc-947182440000)/(86400000*29.53059),1)
+}
+function disk(x,y,r,phase,shade){
+ const lit=(1-Math.cos(2*Math.PI*phase))/2;
+ for(let j=-r;j<=r;j++){
+  const half=Math.floor(Math.sqrt(r*r-j*j)),w=Math.round((2*half+1)*lit);
+  box(x-half,y+j,2*half+1,1,shade);
+  if(w)box(phase<.5?x+half-w+1:x-half,y+j,w,1,1)
+ }
+}
+function meter(x,y,w,h,level,color=3){
+ box(x,y,w,h,5);box(x,y,Math.round(w*level/100),h,color)
+}
+function help(line){box(0,211,320,29,5);txt(line,160,219,12,1,'center')}
+function settings(){
+ txt('SETTINGS',12,10,18,2);txt(edit?'EDIT':'SELECT',308,11,14,3,'right');
+ box(12,36,296,2,5);
+ settingsLabels.forEach((s,i)=>{
+  let y=47+i*27;
+  if(i===row)box(6,y-5,308,25,edit?'#694d6b':5);
+  txt(s,13,y,16,row===i?6:1);
+  if(i<5)txt(i===0?prefs[0]+'%':i<3?(prefs[i]?prefs[i]+' min':'Off'):(prefs[i]?'On':'Off'),305,y,16,3,'right');
+ });
+ help(edit?'Turn to change   Press to finish':'Press to edit   K0 saves and exits')
+}
+function extras(f){
+ if((page===5||page===9)&&!connected){
+  txt('USB offline',160,90,23,4,'center');txt('Reconnect the PC companion',160,125,14,2,'center');return
+ }
+ if(page===5){
+  txt(playing?'▶ PLAYING':'Ⅱ PAUSED',13,49,13,playing?3:2);
+  txt(lock?'LOCKED':'BROWSE',306,49,13,6,'right');
+  for(let i=0;i<42;i++){
+   const h=playing?4+Math.round(25*Math.abs(Math.sin(.18*f+i*.43)*Math.cos(.075*f+i*.4))):3;
+   box(14+i*7,101-h,4,h,i%4?3:2)
+  }
+  txt(tracks[track][0],13,112,23);
+  txt(tracks[track][1],13,141,15,4);
+  txt('VOLUME   '+volume+'%',13,169,13,3);meter(13,190,294,8,volume);
+  help(lock?'Turn volume   1x play/pause   2x next':'K0 locks the knob to audio')
+ }else if(page===6){
+  const phase=cycle(moonNext?7:0),light=Math.round(50*(1-Math.cos(2*Math.PI*phase)));
+  const name=['New moon','Waxing crescent','First quarter','Waxing gibbous','Full moon','Waning gibbous','Last quarter','Waning crescent'][Math.round(phase*8)%8];
+  for(let i=0;i<55;i++){let x=8+i*83%298,y=41+i*53%107;box(x,y,i%7?1:3,1,i%5?4:1);if(i%7===0)box(x+1,y-1,1,3,1)}
+  disk(160,96,47,phase,5);
+  txt(name,160,153,20,1,'center');
+  txt(light+'% lit   /   Full in ~'+((phase<=.5?.5-phase:1.5-phase)*29.53059).toFixed(1)+' days',160,181,14,4,'center');
+  help(moonNext?'In 7 days   /   K0 returns to today':'Today   /   K0 previews next week')
+ }else if(page===7){
+  if(job==='Offline'){txt('Q2 offline',160,100,23,4,'center');help('K0 retries');return}
+  txt(job.toUpperCase(),13,54,20,job==='Paused'?6:3);
+  txt('DeskMonitor_shell.gcode',13,83,15,4);
+  txt(Math.floor(progress)+'%',12,110,34);
+  txt(job==='Printing'?'~'+dur(Math.ceil((100-progress)*2.5))+' left':job==='Complete'?'Cooling down':'On hold',306,119,16,2,'right');
+  meter(13,153,294,10,progress);
+  txt(job==='Complete'?'Nozzle 54°C    Bed 38°C':'Nozzle 220°C    Bed 60°C',13,177,16);
+  help('Read only   /   K0 refreshes')
+ }else if(page===8){
+  let pd=plannerIndex(),total=weekScore();
+  txt(total+' XP this week',12,48,13,2);
+  [...'MTWTFSS'].forEach((s,i)=>txt(s,149+i*24,48,13,i===pd?6:4,'center'));
+  habits.forEach((name,h)=>{
+   let y=70+h*25;
+   if(lock&&row===h)box(5,y-4,310,25,5);
+   txt(name,11,y+1,15,lock&&row===h?6:1);txt('+'+points[h],109,y+2,12,2);
+   weekly.forEach((m,i)=>{
+    let x=141+i*24,on=m&(1<<h);
+    if(i===pd)box(x-2,y-2,20,20,6);
+    box(x,y,16,16,on?3:'#354364');
+    if(on){for(let j=0;j<4;j++)box(x+3+j,y+7+j,2,2,0);for(let j=0;j<7;j++)box(x+6+j,y+10-j,2,2,0)}
+   })
+  });
+  txt('Trip '+Math.floor(total/100)+' mi    '+total%100+'/100 XP',12,174,14);
+  meter(12,194,296,7,total%100,2);
+  help(lock?'Turn to select   Press to check   K0 exit':'K0 checks in  /  All four earn +50 XP')
+ }else if(page===9){
+  lamps.forEach(({name,on,level},i)=>{
+   let y=59+51*i,sel=lock&&row===i;
+   if(sel)box(6,y-10,308,47,5);
+   circle(22,y+8,7,on?6:4);box(19,y+15,7,4,4);
+   txt(name,43,y,18,sel?6:1);
+   txt(on?(level<0?'ON':level+'%'):'OFF',304,y,18,on?3:4,'right');
+   if(level>=0){box(43,y+25,259,6,'#414d69');if(on)box(43,y+25,Math.round(259*level/100),6,sel&&edit?3:2)}
+  });
+  help(!lock?'K0 selects a light':edit?'Turn to dim   Press back   K0 exit':'Turn select   1x power   2x dim   K0 exit')
+ }
+}
+
 function notify(s){$('notice').textContent=s}
-function msg(s){toast=s;until=performance.now()+1500;notify(s)}
+function msg(s){toast=s;until=performance.now()+1300;notify(s)}
+function info(){
+ if(off)return 'Display off. Press the top button to wake.';
+ if(dim&&!lock)return 'Touch a control to brighten the screen.';
+ if(menu)return edit?'Turn to adjust. Press the knob to finish.':'Turn to select. Press to edit. K0 saves and exits.';
+ if(lock){
+  if(page===5)return 'Turn for volume. Press once to play or pause and twice to skip.';
+  if(page===8)return 'Turn to pick a habit. Press to check or undo it for the highlighted day.';
+  if(page===9)return edit?'Turn to dim. Press to go back.':'Turn to select a light. Press once for power or twice to adjust brightness.';
+ }
+ return hints[page]
+}
 function update(){
  $('time').textContent=time(minute);$('dial').style.setProperty('--r',angle+'deg');
  document.body.classList.toggle('dark',off);$('power').textContent=off?'☀ Wake':'☾ Sleep';
- $('go').textContent=off||dim?'Wake screen':'K0 · '+['Refresh','Switch week','Refresh','Honk','Print strips'][page];
- $('hint').textContent=off?'Press either button to wake.':dim?'Touch any control to brighten.':hints[page];
- [...$('nav').children].forEach((e,i)=>{e.classList.toggle('active',i===page);e.setAttribute('aria-pressed',i===page)});
- screenEl.style.filter=dim?'brightness(.18)':'';render();
+ $('settings').textContent=menu?'Save & exit':'Settings';
+ $('go').textContent=off||dim&&!lock?'Wake screen':menu?'K0 · Save & exit':lock?'K0 · Unlock':
+ 'K0 · '+['Refresh','Switch week','Refresh','Honk','Print strips','Lock controls',moonNext?'Today':'Next week','Refresh status','Check in','Select light'][page];
+ $('hint').textContent=info();$('key').classList.toggle('lit',lock&&!off);
+ $('turnLeft').textContent=menu?'−':lock&&page===5?'Vol −':'‹';
+ $('turnRight').textContent=menu?'+':lock&&page===5?'Vol +':'›';
+ $('press').textContent=off?'Wake':menu?(edit?'Done':row===5?'Save':'Edit'):!lock?'Home':page===8?'Check':page===5?(playing?'Pause':'Play'):edit?'Back':'Power';
+ $('dual').hidden=off||!(lock&&(page===5||page===9&&!edit));
+ $('dual').textContent=page===5?'Double press · Next track':'Double press · Dimmer';
+ $('link').hidden=menu||off||![5,9].includes(page);
+ $('link').textContent=connected?'Disconnect sample PC':'Reconnect sample PC';
+ $('qsim').hidden=menu||off||page!==7;
+ $('mail').hidden=menu||off||![0,1,4].includes(page);
+ $('scenario').hidden=menu||off||![0,1,2,3,4,6,8].includes(page);
+ $('forecast').hidden=![0,2,3].includes(page);
+ $('tip').textContent=off?'Blackout leaves the board powered.':menu?'Brightness changes immediately. Settings are saved in this browser.':
+ ['Sample shifts follow the 3 AM cutoff.','Load another email to compare both weeks.','Adjust the forecast and time below.','Change the sky or time to see the road at night, at sunset or in the rain.','Preview both paper strips before printing.','Sample tracks only. The hardware uses your Windows media session.','The estimated phase also appears in the Drive sky at night.','Try a completed or paused print. The real widget only reads printer status.','The four habits earn 120 XP plus a 50 XP daily bonus. 100 XP adds one mile.','Two dimmable lights and a switch. These sample controls stay in your browser.'][page];
+ $('label').textContent=off?'Blackout':menu?'Settings':titles[page];
+ [...$('nav').children].forEach((e,i)=>{e.classList.toggle('active',!menu&&i===page);e.setAttribute('aria-pressed',!menu&&i===page)});
+ screenEl.style.filter='brightness('+(dim?Math.min(.18,prefs[0]/300):prefs[0]/100)+')';render()
 }
-function wake(){let was=off||dim;idle=performance.now();off=dim=false;update();return was}
-function sleep(){if(off)return wake();off=true;dim=false;until=0;update()}
-function move(i){if(wake())return;angle+=((i-page+7)%5-2)*39;page=(i+5)%5;next=false;until=0;update();screenEl.animate([{opacity:.42,transform:'scale(.93)'},{opacity:1,transform:'scale(1)'}],{duration:190})}
+function cancel(){clearTimeout(wait);wait=null}
+function reset(){if(menu)savePrefs();cancel();lock=edit=menu=false;row=0;until=0}
+function wake(){let was=off||dim&&!lock;if(off)notify('Demo only · No connected devices.');idle=performance.now();off=dim=false;if(was)update();return was}
+function sleep(){
+ if(off)return wake();
+ if($('slip').open)$('slip').close();reset();off=true;dim=false;notify('Screen and backlight off.');update()
+}
+function openMenu(){
+ wake();let open=!menu;reset();menu=open;
+ notify(open?'Use the dial to change a setting.':'Saved on this device.');update()
+}
+function move(i){
+ wake();reset();angle+=(i-page)*32;page=wrap(i,pages.length);next=false;
+ notify('Demo only · No connected devices.');update();
+ screenEl.animate([{opacity:.42,transform:'scale(.93)'},{opacity:1,transform:'scale(1)'}],{duration:190})
+}
+function turn(d){
+ if(off||wake())return;
+ if(!menu&&!lock)return move(page+d);
+ angle+=d*24;
+ if(menu){
+  if(!edit)row=wrap(row+d,6);
+  else if(row===0)prefs[0]=limit(prefs[0]+d*5,5,100);
+  else if(row<3)prefs[row]=limit(prefs[row]+d,0,30);
+  else prefs[row]=+(d>0)
+ }else if(page===5&&connected)volume=limit(volume+2*d,0,100);
+ else if(page===8)row=wrap(row+d,4);
+ else if(page===9&&connected){
+  if(edit){let a=lamps[row];a.on=true;a.level=limit(a.level+5*d,1,100)}
+  else{cancel();row=wrap(row+d,lamps.length)}
+ }
+ update()
+}
+function doublePress(){
+ cancel();if(wake()||!lock||!connected)return;
+ if(page===5){track=(track+1)%tracks.length;playing=true;notify('Playing “'+tracks[track][0]+'”.')}
+ if(page===9){if(lamps[row].level<0)msg('Switch only');else edit=true}
+ update()
+}
+function press(){
+ if(wake())return;
+ if(menu){if(row===5)return openMenu();edit=!edit}
+ else if(!lock)return move(0);
+ else if(page===8){
+  const before=weekScore();weekly[plannerIndex()]^=1<<row;savePrefs();
+  const delta=weekScore()-before;
+  notify((delta>0?'+':'')+delta+' XP · '+habits[row]+(Math.abs(delta)>points[row]?' with daily bonus':'')+'.')
+ }else if(connected){
+  if(edit){edit=false;update();return}
+  if(wait!==null)return doublePress();
+  wait=setTimeout(()=>{
+   wait=null;
+   if(page===5){playing=!playing;notify(playing?'Playback resumed.':'Paused.')}
+   else if(page===9){let a=lamps[row];a.on=!a.on;notify(a.name+(a.on?' on.':' off.'))}
+   update()
+  },320)
+ }
+ update()
+}
 function action(){
  if(wake())return;
- if(page===3)honk=performance.now()+1250;
+ if(menu)return openMenu();
+ if([5,8,9].includes(page)){const enter=!lock;reset();lock=enter;notify(lock?'Knob locked to '+titles[page]+'.':'Knob unlocked.')}
+ else if(page===6)moonNext=!moonNext;
+ else if(page===7)msg(job==='Offline'?'Q2 unavailable':'Sample status refreshed');
+ else if(page===3)honk=performance.now()+1250;
  else if(page===1){if(loaded)next=!next;else msg('Next week not posted')}
  else if(page===4){
- if(printing)return;printing=performance.now();notify('Sending both strips to the simulated X6…');$('mail').disabled=true;
- setTimeout(()=>{printing=0;$('mail').disabled=false;notify('Preview ready. No paper used.');if(!off){$('slip').showModal();$('ticket').animate([{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0)'}],{duration:650})}},2200)
- }else{msg('Refreshing…');setTimeout(()=>{if(!off)msg('Sample data refreshed')},650)}
+  if(printing)return;printing=performance.now();notify('Sending both strips to the simulated X6…');$('mail').disabled=true;
+  setTimeout(()=>{printing=0;$('mail').disabled=false;if(!off&&page===4&&!menu){notify('Preview ready. No paper used.');$('slip').showModal();$('ticket').animate([{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0)'}],{duration:650})}},2200)
+ }else{msg('Refreshing…');setTimeout(()=>{if(!off&&!menu&&(page===0||page===2))msg('Sample data refreshed')},650)}
  update()
 }
 pages.forEach((s,i)=>{let b=document.createElement('button');b.textContent=s;b.onclick=()=>move(i);$('nav').append(b)});
 $('mail').onclick=()=>{wake();loaded=!loaded;receipt();move(1);next=loaded;$('mail').textContent=loaded?'Remove sample email':'Load next week’s email';notify(loaded?'Parsed seven days. Print now selects next week.':'Only this week is posted.');update()};
-$('go').onclick=action;$('power').onclick=sleep;
+$('go').onclick=action;$('power').onclick=sleep;$('settings').onclick=openMenu;
+$('turnLeft').onclick=()=>turn(-1);$('turnRight').onclick=()=>turn(1);$('press').onclick=press;$('dual').onclick=doublePress;
+$('link').onclick=()=>{cancel();connected=!connected;edit=false;wake();notify(connected?'PC connected.':'PC offline.');update()};
+$('job').onchange=()=>{wake();job=$('job').value;progress=job==='Complete'?100:64;update()};
 for(let id of ['day','clock','sky'])$(id).oninput=()=>{
- if(off)wake();idle=performance.now();day=+$('day').value;if(id==='day')$('clock').value=({1:1023,2:465,4:1365,5:45,6:760})[day];
+ wake();day=+$('day').value;if(id==='day')$('clock').value=({1:1023,2:465,4:1365,5:45,6:760})[day];
  minute=+$('clock').value;weather=$('sky').selectedIndex;temp=[68,60,56,54][weather]-(minute<480||minute>1120?12:0);update()};
-let hold,held=false;
-$('key').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);held=false;hold=setTimeout(()=>{held=true;sleep()},800)};
-$('key').onpointerup=()=>{clearTimeout(hold);if(!held)action()};$('key').onpointercancel=()=>clearTimeout(hold);$('key').onclick=e=>{if(e.detail===0)action()};$('key').oncontextmenu=e=>e.preventDefault();
+function holdButton(el,tap,long){
+ let timer,held;
+ el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);held=false;timer=setTimeout(()=>{held=true;long()},800)};
+ el.onpointerup=()=>{clearTimeout(timer);if(!held)tap()};
+ el.onpointercancel=()=>clearTimeout(timer);el.onclick=e=>{if(e.detail===0)tap()};el.oncontextmenu=e=>e.preventDefault()
+}
+holdButton($('key'),action,sleep);holdButton($('topKey'),sleep,openMenu);
 for(let el of [$('dial'),screenEl]){
  let origin,drag;
  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);origin=e.clientX-(el===screenEl?0:e.clientY);drag=false};
- el.onpointermove=e=>{if(!el.hasPointerCapture(e.pointerId)||off)return;let x=e.clientX-(el===screenEl?0:e.clientY);if(Math.abs(x-origin)>26){move(page+Math.sign(x-origin)*(el===screenEl?-1:1));origin=x;drag=true}};
- el.onpointerup=()=>{if(!drag&&el!==screenEl)move(0)};
- el.onwheel=e=>{e.preventDefault();if(!off)move(page+Math.sign(e.deltaY))};
+ el.onpointermove=e=>{if(!el.hasPointerCapture(e.pointerId)||off)return;let x=e.clientX-(el===screenEl?0:e.clientY);if(Math.abs(x-origin)>(lock||menu?13:26)){turn(Math.sign(x-origin)*(el===screenEl?-1:1));origin=x;drag=true}};
+ el.onpointerup=()=>{if(!drag&&el!==screenEl)press()};
+ el.onwheel=e=>{e.preventDefault();if(e.deltaY)turn(Math.sign(e.deltaY))};
 }
-$('dial').onclick=e=>{if(e.detail===0)move(0)};
-document.onkeydown=e=>{if($('slip').open||['SELECT','INPUT'].includes(e.target.tagName))return;
- let fn={ArrowLeft:()=>move(page-1),ArrowRight:()=>move(page+1),Enter:()=>move(0),' ':action,s:sleep}[e.key];if(fn){e.preventDefault();if(!e.repeat)fn()}};
-receipt();update();setInterval(()=>{if(off)return;
- let delta=performance.now()-idle;if(delta>60000&&page!==3&&page!==0){page=0;update()}if(delta>300000&&!dim){dim=true;update()}render()},50);
+$('dial').onclick=e=>{if(e.detail===0)press()};
+document.onkeydown=e=>{if($('slip').open||['SELECT','INPUT'].includes(e.target.tagName)||e.ctrlKey||e.altKey||e.metaKey)return;
+ let fn={ArrowLeft:()=>turn(-1),ArrowRight:()=>turn(1),Enter:press,' ':action,s:sleep,m:openMenu}[e.key];if(fn){e.preventDefault();if(!e.repeat)fn()}};
+receipt();update();setInterval(()=>{
+ if(job==='Printing'){progress+=.005;if(progress>=100){job='Complete';$('job').value=job;progress=100}}
+ if(off)return;
+ let delta=performance.now()-idle;if(!menu&&!lock&&prefs[2]&&delta>=prefs[2]*60000&&!(prefs[3]&&page===3)&&page!==0){page=0;update()}
+ if(prefs[1]&&delta>=prefs[1]*60000&&!dim){dim=true;update()}render()
+},50);
 </script></html>

@@ -1,0 +1,7 @@
+pyserial>=3.5,<4
+python-kasa>=0.10,<0.14
+pycaw>=20251023; platform_system == "Windows"
+winrt-Windows.Media.Control>=3.2,<4; platform_system == "Windows"
+winrt-Windows.Foundation>=3.2,<4; platform_system == "Windows"
+winrt-Windows.Foundation.Collections>=3.2,<4; platform_system == "Windows"
+winrt-Windows.Media>=3.2,<4; platform_system == "Windows"

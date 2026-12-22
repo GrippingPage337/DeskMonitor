@@ -6,6 +6,7 @@
 #include "art.h"
 #include "config.h"
 #include "widgets.h"
+#include "extras.h"
 
 using namespace pal;
 
@@ -132,8 +133,7 @@ void drawSunMoon(LovyanGFX& g, const Context& c, const Scene& s, const Band* b, 
     if (f < 0) f = 0;
     if (f > 1) f = 1;
     int x = 24 + (int)(f * 272), y = HORIZON - 24 - (int)(sinf(f * 3.14159f) * 90);
-    g.fillCircle(x, y, 8, C(WHITE));
-    g.fillCircle(x + 4, y - 2, 7, C(skyAt(b, n, y)));
+    drawMoon(g,x,y,9,desk::moon(desk::state.epoch),skyAt(b,n,y));
   }
 }
 
@@ -305,6 +305,12 @@ void DriveWidget::draw(LovyanGFX& g, const Context& c) {
     ui::text(g, timeText, 9, 9, WHITE, 3);
     ui::text(g, dateText, 11, 42, BLACK, 1);
     ui::text(g, dateText, 10, 41, PEACH, 1);
+    if (desk::state.prefs.odometer) {
+      char trip[24];
+      snprintf(trip,sizeof(trip),"TRIP %lu MI",(unsigned long)(desk::state.log.total()/100));
+      ui::text(g,trip,11,56,BLACK,1);
+      ui::text(g,trip,10,55,X_LIGHTYELLOW,1);
+    }
     if (c.data->hasWeather && weatherOn(*c.data, c.now.day)) {
       snprintf(temp, sizeof(temp), "%d", c.data->nowTemp);
       ui::text(g, temp, 297, 11, BLACK, 3, textdatum_t::top_right);

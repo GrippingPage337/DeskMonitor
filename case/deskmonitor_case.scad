@@ -46,6 +46,10 @@ depth = 0;
 edge_r = 3;
 // Slots in the back wall for air
 vents = true;
+// Measure your normally-open momentary switch. Set to zero for a plain roof.
+blackout_d = 7.2;
+// X position along the roof, in percent of its width
+blackout_x = 74; // [15:1:85]
 
 /* [Display module: measure yours] */
 // Circuit board size, seen from the front with the screen on the left
@@ -169,6 +173,8 @@ module rounded_outer() {
   }
 }
 
+switch_x = W * blackout_x / 100;
+switch_y = (L * sin(T) + D - wall) / 2;
 module shell() {
   difference() {
     union() {
@@ -179,6 +185,11 @@ module shell() {
       posts();
     }
     face_cuts();
+    if (blackout_d > 0) {
+      assert(switch_y > L*sin(T) + blackout_d/2 + edge_r && min(switch_x,W-switch_x) > wall+blackout_d/2,
+             "Move or resize the top switch to clear the walls");
+      translate([switch_x,switch_y,H-top_t-1]) cylinder(d=blackout_d,h=top_t+2);
+    }
     // Screw holes through the side walls, countersunk outside.
     for (y = tab_y, s = [0, 1]) {
       translate([s ? W : 0, y, tab_z]) rotate([0, s ? -90 : 90, 0]) {
@@ -381,6 +392,11 @@ module assembly(explode = 0) {
   color("#e2ddd4") translate([0, 0, -explode]) base();
   color("#ffa300") translate([0, -explode * 0.4, explode * 0.2]) clamps_placed();
   if (show_electronics) {
+    if (blackout_d > 0) translate([switch_x,switch_y,H]) color("#2d3337") {
+      translate([0,0,-top_t-9]) cylinder(d=blackout_d+3,h=9);
+      translate([0,0,-top_t]) cylinder(d=blackout_d-0.3,h=top_t+2);
+      translate([0,0,2]) cylinder(d=blackout_d+1,h=3);
+    }
     translate([0, -explode * 0.4, explode * 0.2]) display_module();
     translate([0, 0, -explode]) esp_board();
   }

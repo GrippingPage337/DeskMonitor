@@ -1,4 +1,4 @@
-// The five v1 widgets, in carousel order.
+// Planner, forecast and Drive. See extras.h for the five additional pages.
 #pragma once
 #include "ui.h"
 

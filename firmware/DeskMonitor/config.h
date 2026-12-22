@@ -37,6 +37,7 @@
 #define PIN_ENC_B 5
 #define PIN_ENC_PUSH 6
 #define PIN_K0 15
+#define PIN_BLACKOUT 16   // optional normally-open switch to ground
 
 // CHECK: quadrature transitions per detent. EC11 knobs are usually 4; some are 2.
 #define ENCODER_STEPS_PER_DETENT 4

@@ -1,0 +1,14 @@
+{
+  "port": "COM7",
+  "media": true,
+  "lights": [
+    {
+      "name": "Desk",
+      "host": "192.168.1.51"
+    },
+    {
+      "name": "Bedside",
+      "host": "192.168.1.52"
+    }
+  ]
+}

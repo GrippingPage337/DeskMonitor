@@ -4,7 +4,7 @@
 // IDE settings, libraries, wiring and first-boot checklist.
 //
 // Controls: turn = next/previous widget, press knob = Today,
-//           K0 = this widget's action, hold K0 = screen off/on.
+//           K0 = action or lock, top = blackout, hold top = settings.
 
 #include <Arduino.h>
 #include <time.h>
@@ -18,6 +18,8 @@
 #include "net.h"
 #include "printer_ble.h"
 #include "widgets.h"
+#include "extras.h"
+#include "qidi.h"
 
 static LGFX lcd;
 static Carousel carousel;
@@ -27,7 +29,28 @@ static WeekWidget week;
 static WeatherWidget weather;
 static DriveWidget drive;
 static PrintWidget printW;
-static Widget* widgets[] = {&today, &week, &weather, &drive, &printW};
+static ExtraWidget audioPage(ExtraWidget::Music), lunarPage(ExtraWidget::Moon),
+    jobPage(ExtraWidget::Qidi), habitPage(ExtraWidget::Habits), lightPage(ExtraWidget::Lights);
+static Widget* widgets[] = {&today, &week, &weather, &drive, &printW, &audioPage,
+                            &lunarPage, &jobPage, &habitPage, &lightPage};
+static desk::Desk& ds=desk::state;
+static desk::Controls& ctl=ds.ctrl;
+static bool settingsDirty=false;
+
+static bool saveBlock(const char* key, const void* bytes, size_t len) {
+  Preferences prefs;
+  if (!prefs.begin("desk-ui",false)) return false;
+  bool ok=prefs.putBytes(key,bytes,len)==len;
+  prefs.end();
+  return ok;
+}
+
+static void leaveMode() {
+  if (ctl.settings && !saveBlock("prefs1",&ds.prefs,sizeof(ds.prefs)))
+    carousel.toast("Settings not saved",millis());
+  ctl.reset();
+  carousel.invalidate();
+}
 static const int WIDGET_COUNT = sizeof(widgets) / sizeof(widgets[0]);
 
 static AppData data;
@@ -38,11 +61,14 @@ static bool dimmed = false;
 static bool wentHome = true;
 
 static void applyBacklight() {
-  setBacklight(!screenOn ? 0 : (dimmed ? BACKLIGHT_DIM : BACKLIGHT_FULL));
+  int level=(ds.prefs.bright*255+50)/100;
+  int low=level/3 < BACKLIGHT_DIM ? level/3 : BACKLIGHT_DIM;
+  setBacklight(!screenOn ? 0 : (dimmed ? low : level));
 }
 
 static void setAwake(bool awake) {
   bool changed = screenOn != awake;
+  if (!awake) leaveMode();
   screenOn = awake;
   dimmed = false;
   if (awake) {
@@ -65,9 +91,9 @@ static void setAwake(bool awake) {
 // USB serial commands never invoke the printer.
 static void usbPoll() {
 #if USB_CONTROLS
-  static char line[24];
+  static char line[160];
   static size_t n = 0;
-  for (int i = 0; i < 32 && Serial.available(); ++i) {
+  for (int i = 0; i < 256 && Serial.available(); ++i) {
     char ch = Serial.read();
     if (ch == '\r') continue;
     if (ch != '\n') {
@@ -76,12 +102,16 @@ static void usbPoll() {
     }
     if (n < sizeof(line)) {
       line[n] = 0;
-      if (!strcmp(line, "OFF")) setAwake(false);
+      if (ds.receive(line,millis())) {
+        if (carousel.current()==&audioPage || carousel.current()==&lightPage) carousel.invalidate();
+      }
+      else if (!strcmp(line, "OFF")) setAwake(false);
       else if (!strcmp(line, "WAKE")) setAwake(true);
       else if (!strcmp(line, "REFRESH")) net::requestFetch(true);
       else if (!strcmp(line, "STATUS")) Serial.printf("display=%s page=%d\n", !screenOn?"off":dimmed?"dim":"on", carousel.index());
-      else if (screenOn && n == 6 && !strncmp(line, "PAGE ", 5) && line[5] >= '0' && line[5] <= '4') {
+      else if (screenOn && n == 6 && !strncmp(line, "PAGE ", 5) && line[5] >= '0' && line[5] < '0'+WIDGET_COUNT) {
         setAwake(true);
+        leaveMode();
         carousel.goTo(line[5] - '0');
       }
     }
@@ -105,7 +135,7 @@ static void drawOtaProgress(int percent) {
   }
   lcd.fillRect(43, 133, 234 * percent / 100, 10, pal::rgb565(pal::LIME));
   lcd.endWrite();
-  setBacklight(BACKLIGHT_FULL);
+  applyBacklight();
 }
 
 static void acceptPayload(const String& json, bool fromNetwork) {
@@ -165,6 +195,17 @@ void setup() {
   pinMode(PIN_TFT_BLK, OUTPUT);
   setBacklight(0);
 
+  {
+    Preferences prefs;
+    if (prefs.begin("desk-ui",true)) {
+      if (prefs.getBytesLength("prefs1")==sizeof(ds.prefs))
+        prefs.getBytes("prefs1",&ds.prefs,sizeof(ds.prefs));
+      if (!ds.prefs.valid()) ds.prefs=desk::Settings{};
+      if (prefs.getBytesLength("log1")==sizeof(ds.log))
+        prefs.getBytes("log1",&ds.log,sizeof(ds.log));
+      prefs.end();
+    }
+  }
   if (REMEMBER_DARK) {
     Preferences prefs;
     if (prefs.begin("desk-ui", true)) {
@@ -192,70 +233,151 @@ void setup() {
 
   net::onOtaProgress = drawOtaProgress;
   net::begin();
+  qidi::begin(ds.job);
+  if (!screenOn) lcd.sleep();
 
   lastActivity = millis();
   applyBacklight();
 }
 
+static void specialKey(const Context& c) {
+  Widget* page=carousel.current();
+  if (page==&audioPage || page==&lightPage || page==&habitPage) {
+    if (ctl.locked) leaveMode();
+    else if ((page==&audioPage && !ds.music.live) || (page==&lightPage && !ds.count)) {
+      carousel.toast("Connect the PC companion",c.ms);
+    }
+    else {
+      ctl.reset();
+      ctl.locked=true;
+    }
+  } else if (page==&lunarPage) ds.moonNext=!ds.moonNext;
+  else if (page==&jobPage) {
+    if (ds.job.configured) {
+      qidi::refresh();
+      carousel.toast("Checking Q2...",c.ms,900);
+    }
+  } else handleAction(c);
+  carousel.invalidate();
+}
+
+static void toggleLamp(const Context& c) {
+  if (ctl.row<ds.count && ds.lamps[ctl.row].live)
+    Serial.printf("DM\tPOWER\t%d\t%d\n",ctl.row,ds.lamps[ctl.row].on?0:1);
+  else carousel.toast("Light offline",c.ms);
+}
+
+static void lockedInput(const Context& c,int steps,bool press) {
+  Widget* page=carousel.current();
+  if (page==&audioPage) {
+    if (!ds.music.live) { ctl.click.waiting=false; return; }
+    if (steps && ds.music.volume>=0) Serial.printf("DM\tVOL\t%d\n",desk::bounded(2*steps,-20,20));
+    if (ctl.click.due(c.ms) && ds.music.state) Serial.println("DM\tPLAY");
+    if (press && ctl.click.press(c.ms) && ds.music.state) Serial.println("DM\tNEXT");
+  } else if (page==&habitPage) {
+    ctl.row=desk::wrap(ctl.row+steps,4);
+    if (press && c.timeValid && ds.log.toggle(plannerDay(c.now),ctl.row)) {
+      if (!saveBlock("log1",&ds.log,sizeof(ds.log))) carousel.toast("Check-in not saved",c.ms);
+    }
+  } else if (page==&lightPage && ds.count) {
+    if (ctl.row>=ds.count) { ctl.row=0; ctl.leveling=false; ctl.click.waiting=false; }
+    auto& a=ds.lamps[ctl.row];
+    if (!a.live || a.level<0) ctl.leveling=false;
+    if (ctl.click.due(c.ms)) toggleLamp(c);
+    if (ctl.leveling) {
+      if (steps) Serial.printf("DM\tDIM\t%d\t%d\n",ctl.row,desk::bounded(5*steps,-50,50));
+      if (press) ctl.leveling=false;
+    } else {
+      if (steps) {
+        ctl.click.waiting=false;
+        ctl.row=desk::wrap(ctl.row+steps,ds.count);
+      }
+      if (press && ctl.click.press(c.ms)) {
+        auto& selected=ds.lamps[ctl.row];
+        if (selected.live && selected.level>=0) ctl.leveling=true;
+        else carousel.toast("No dimmer available",c.ms);
+      }
+    }
+  }
+  if (press || steps) carousel.invalidate();
+}
+
+static void menuInput(int steps,input::Event ev) {
+  if (steps) {
+    if (ctl.editing) ds.prefs.adjust(ctl.row,steps);
+    else ctl.row=desk::wrap(ctl.row+steps,6);
+    applyBacklight();
+  }
+  if (ev==input::Event::K0Press || (ev==input::Event::KnobPress && ctl.row==5)) leaveMode();
+  else if (ev==input::Event::KnobPress) ctl.editing=!ctl.editing;
+  if (steps || ev!=input::Event::None) settingsDirty=true;
+}
+
 void loop() {
   net::loop();
   usbPoll();
-  uint32_t now = millis();
-
   String json;
-  if (net::takePayload(json)) acceptPayload(json, true);
-
-  int steps = input::takeSteps();
-  input::Event ev = input::poll(now);
-  bool activity = steps != 0 || ev != input::Event::None;
-
-  if (activity) {
-    lastActivity = now;
-    wentHome = false;
-    if (!screenOn) {
-      // Screen off: only a button press (or holding K0) turns it back on.
-      if (ev != input::Event::None) {
-        setAwake(true);
-      }
-      steps = 0;
-      ev = input::Event::None;
-    } else if (dimmed) {
-      // The first touch after dimming only wakes the screen.
-      dimmed = false;
-      applyBacklight();
-      steps = 0;
-      ev = input::Event::None;
+  if (net::takePayload(json)) acceptPayload(json,true);
+  bool report=qidi::take(ds.job);
+  uint32_t now=millis();
+  Context c=makeContext(now);
+  if (c.timeValid) {
+    ds.epoch=double(time(nullptr));
+    if (ds.log.roll(plannerDay(c.now))) {
+      if (!saveBlock("log1",&ds.log,sizeof(ds.log))) carousel.toast("Week not saved",now);
     }
   }
+  if (ds.music.expire(now,8000) || ds.job.expire(now,25000) || report) carousel.invalidate();
+  for (auto& lamp:ds.lamps) if (lamp.expire(now,15000)) carousel.invalidate();
 
-  Context c = makeContext(now);
+  int steps=input::takeSteps();
+  input::Event ev=input::poll(now);
+  bool activity=steps!=0 || ev!=input::Event::None;
+  if (activity) { lastActivity=now; wentHome=false; }
 
-  if (steps) carousel.scroll(steps);
-  switch (ev) {
-    case input::Event::KnobPress:
-      carousel.goTo(0);
-      break;
-    case input::Event::K0Press:
-      if (!carousel.transitioning()) handleAction(c);
-      break;
-    case input::Event::K0Hold:
-      setAwake(false);
-      break;
-    default:
-      break;
+  if (ev==input::Event::TopHold) {
+    if (!screenOn || dimmed) setAwake(true);
+    bool open=!ctl.settings;
+    leaveMode();
+    ctl.settings=open;
+    settingsDirty=true;
+  } else if (ev==input::Event::TopPress || ev==input::Event::K0Hold) {
+    setAwake(!screenOn);
+  } else if (!screenOn) {
+    if (ev!=input::Event::None) setAwake(true);
+  } else if (dimmed && activity && !ctl.locked) {
+    dimmed=false;
+    applyBacklight();
+  } else {
+    if (dimmed && activity) { dimmed=false; applyBacklight(); }
+    if (ctl.settings) menuInput(steps,ev);
+    else if (ev==input::Event::K0Press && !carousel.transitioning()) specialKey(c);
+    else if (ctl.locked) lockedInput(c,steps,ev==input::Event::KnobPress);
+    else if (ev==input::Event::KnobPress) carousel.goTo(0);
+    else if (steps) carousel.scroll(steps);
   }
 
-  // Idle behaviour.
-  uint32_t idle = now - lastActivity;
-  if (screenOn && !wentHome && idle > IDLE_HOME_MS) {
-    wentHome = true;
-    if (carousel.index() != 0 && !(KEEP_DRIVE_IDLE && carousel.current() == &drive)) carousel.goTo(0);
+  uint32_t idle=now-lastActivity;
+  if (screenOn && !ctl.locked && !ctl.settings && !wentHome && ds.prefs.homeMin &&
+      idle>=ds.prefs.homeMin*60000UL) {
+    wentHome=true;
+    if (carousel.index()!=0 && !(ds.prefs.pinDrive && carousel.current()==&drive)) carousel.goTo(0);
   }
-  if (screenOn && !dimmed && idle > IDLE_DIM_MS) {
-    dimmed = true;
+  if (screenOn && !dimmed && ds.prefs.dimMin && idle>=ds.prefs.dimMin*60000UL) {
+    dimmed=true;
     applyBacklight();
   }
 
-  if (screenOn) carousel.tick(c);
+  if (screenOn && ctl.settings) {
+    static uint32_t lastMenu=0;
+    if (settingsDirty || now-lastMenu>=30000) {
+      pal::indexed=false;
+      lcd.startWrite();
+      drawSettings(lcd,c);
+      lcd.endWrite();
+      settingsDirty=false;
+      lastMenu=now;
+    }
+  } else if (screenOn) carousel.tick(c);
   delay(1);
 }

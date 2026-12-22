@@ -26,7 +26,7 @@ LGFX_C   := $(wildcard $(LGFX)/lgfx/utility/*.c) $(wildcard $(LGFX)/lgfx/Fonts/*
 # Firmware sources that don't touch Arduino or ESP-IDF APIs.
 FW_PURE := timeutil.cpp model.cpp printer_proto.cpp
 FW_UI   := palette.cpp ui.cpp art.cpp strips.cpp carousel.cpp \
-           w_today.cpp w_week.cpp w_weather.cpp w_drive.cpp w_print.cpp
+           w_today.cpp w_week.cpp w_weather.cpp w_drive.cpp w_print.cpp extras.cpp
 
 PURE_OBJ := $(addprefix $(BUILD)/fw_,$(FW_PURE:.cpp=.o))
 UI_OBJ   := $(addprefix $(BUILD)/fw_,$(FW_UI:.cpp=.o))

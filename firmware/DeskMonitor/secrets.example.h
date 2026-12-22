@@ -12,3 +12,10 @@
 
 // Password for over-the-air updates from the Arduino IDE.
 #define OTA_PASSWORD "choose-an-ota-password"
+
+// Optional. Use your Q2's trusted LAN Moonraker origin without a trailing slash.
+// #define QIDI_URL "http://192.168.1.50:7125"
+
+// Optional private hotspot. No internet routing. Provide both in secrets.h.
+// #define DESK_AP_NAME "DeskMonitor"
+// #define DESK_AP_PASSWORD ""

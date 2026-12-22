@@ -10,15 +10,37 @@
 nav{display:flex;justify-content:space-between;margin:55px auto 18px;background:#0000000c;border-radius:15px;padding:5px}nav button{flex:1;padding:13px 0;border-radius:11px;font-size:15px}nav .active,.strong{background:#252a2c;color:white;font-weight:bold}.active:before{content:'• ';color:#ff8d47}
 #hint{text-align:center;font-size:15px;min-height:36px;line-height:1.5;margin:0}aside{background:#faf9f6;border:1px solid #0001;color:#262a2d;border-radius:22px;padding:24px;box-shadow:0 6px 20px #29241608}h2{font-size:22px;letter-spacing:-.6px;margin:0 0 5px}p{line-height:1.5}aside p{font-size:14px;color:#626866;margin:5px 0 20px}label{display:block;margin:18px 0 7px;color:#666964}select,.btn{width:100%;background:white;padding:12px;border:1px solid #d2d3d2;border-radius:10px;font-weight:500;font-size:15px}.btn{font-weight:bold}.strong{background:#24292c;color:white;border:0}.accent{background:#ff8d4e;border:1px solid #ed823e;color:#231f1a}#power{width:auto;padding:10px 14px;color:#222}input{width:100%;accent-color:#e36b2e}hr{border:0;border-top:1px solid #ddd;margin:20px 0}#notice{margin:12px 0 0;min-height:42px}#ticket{max-height:60vh;max-width:100%;image-rendering:pixelated;display:block;margin:15px auto;box-shadow:0 3px 16px #0002}dialog{border:none;border-radius:20px;width:min(460px,95vw);background:#f5f4ee;color:#232728}dialog::backdrop{background:#1119}#paper{overflow:hidden}dialog a{color:inherit}#go{margin-top:10px}#time{font:bold 15px monospace}footer{text-align:center;font-size:14px;opacity:.72;padding:0 5% 30px}
 @media(max-width:830px){main{display:block;max-width:645px}aside{margin:15px 0}header{padding:16px 0}.tag{display:none}nav{margin:41px auto 12px}nav button{font-size:14px;padding:11px 0}#hint{font-size:14px}h1{font-size:21px}}
+[hidden]{display:none!important}
+#topKey{position:absolute;top:-5.8%;left:69%;width:12%;height:8%;touch-action:none;-webkit-touch-callout:none}
+#topKey:before{content:"";position:absolute;inset:28% 8% 14%;border-radius:6px 6px 1px 1px;background:linear-gradient(#4b5052,#171919);box-shadow:0 -.32cqw #656869,0 .25cqw #1113}
+#topKey:active:before{inset:44% 8% 16%}
+#key.lit{background:#74e7c7;box-shadow:0 .7cqw #19715f,0 .2cqw 0 1cqw #252626,0 1.6cqw 1cqw #1116,inset 0 .35cqw #c0fff7}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}nav button{padding:11px 0;font-weight:600}
+#settings{font-weight:600;padding:9px 5px;font-size:15px}.dialset{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:6px;margin:14px 0 0}.dialset .btn{padding:10px 4px}
+#dual,#link,#mail{margin-top:10px}#link{border:0;color:#666;background:#eeede9;font-size:13px}
+#turnLeft,#turnRight{font-size:18px}#notice{font-size:13px;min-height:22px}
+main{padding:clamp(42px,6vh,80px) 0 25px}
+#hint{min-height:46px;max-width:520px;margin:auto}
+#tip{margin-bottom:8px}aside{align-self:center}aside label{margin-top:13px}hr{margin:16px 0 5px}
+body.dark aside,body.dark #unit{filter:brightness(.65)}
+.dark nav,.dark nav .active{background:#1114}
+@media(max-width:830px){aside{margin:5px auto 16px}header .flex{gap:8px}main{padding-top:48px}nav button{padding:10px 0;font-size:13px}#hint{min-height:43px}#notice{margin-bottom:0}}
+@media(max-width:480px){header svg{width:26px}header h1{font-size:18px;gap:6px}#power,#settings{font-size:13px;padding:9px 6px}aside{padding:16px}#unit{width:100%}.active:before{content:''}footer{display:none}h2{font-size:19px}}
 </style>
-<header><h1><svg viewBox="0 0 34 30"><rect width="34" height="30" rx="8" fill="#25292c"/><circle cx="17" cy="14" r="9" fill="#ff8d4e"/><path d="M3 20h28M6 16h22M9 24h16" stroke="#25292c" stroke-width="2"/></svg>DeskMonitor</h1><div class=flex><span class=tag>ESP32-S3 &nbsp; / &nbsp; Simulator</span><button id=power class=btn>☾ &nbsp; Sleep</button></div></header>
-<main><section><div id=unit><canvas id=screen width=320 height=240 aria-label="Animated device screen"></canvas><button id=dial aria-label="Drag to switch views or press to go home"></button><button id=key aria-label="K0 action, hold for sleep"></button><span class=mark>K0</span></div>
+<header><h1><svg viewBox="0 0 34 30"><rect width="34" height="30" rx="8" fill="#25292c"/><circle cx="17" cy="14" r="9" fill="#ff8d4e"/><path d="M3 20h28M6 16h22M9 24h16" stroke="#25292c" stroke-width="2"/></svg>DeskMonitor</h1><div class=flex><span class=tag>ESP32-S3 &nbsp; / &nbsp; Simulator</span><button id=settings>Settings</button><button id=power class=btn>☾ &nbsp; Sleep</button></div></header>
+<main><section><div id=unit><button id=topKey aria-label="Top button, tap for blackout or hold for settings" title="Tap for blackout · Hold for settings"></button><canvas id=screen width=320 height=240 aria-label="Animated device screen"></canvas><button id=dial aria-label="Turn or press knob"></button><button id=key aria-label="K0 action, hold for sleep"></button><span class=mark>K0</span></div>
 <nav id=nav></nav><p id=hint></p></section>
-<aside><h2>Try the device</h2><p>Drag the dial or swipe the screen. Press the dial to go home. Hold the orange button to sleep.</p>
+<aside><h2 id=label>Drive</h2><p id=tip></p>
+<div class=dialset><button id=turnLeft aria-label="Turn left" class=btn>‹</button><button class=btn id=press aria-label="Press knob">Home</button><button id=turnRight aria-label="Turn right" class=btn>›</button></div>
+<button class="btn accent" id=go></button><button id=dual class=btn hidden></button>
+<p id=notice role=status>Demo only · No connected devices.</p>
+<button class=btn hidden id=link></button>
+<div id=qsim hidden><label for=job>Sample Q2 job</label><select id=job><option>Printing</option><option>Paused</option><option>Complete</option><option>Offline</option></select></div>
+<div id=scenario><hr>
 <label for=day>Sample day</label><select id=day><option value=1>Tue · Evening shift</option><option value=2>Wed · Store meeting</option><option value=4>Fri · Closing shift</option><option value=5>Sat · After midnight</option><option value=6>Sun · Day off</option></select>
 <div class=flex><label for=clock>Arizona time</label><output id=time></output></div><input id=clock type=range min=0 max=1439 value=1023>
-<label for=sky>Weather</label><select id=sky><option>Clear</option><option>Cloudy</option><option>Rain</option><option>Thunderstorm</option></select>
-<hr><button class=btn id=mail>Load next week’s email</button><button class="btn accent" id=go></button><p id=notice role=status>Sample data only. No live email or printer connection.</p></aside></main>
-<footer>Turn with ← and → &nbsp; · &nbsp; Enter for home &nbsp; · &nbsp; Space for K0 &nbsp; · &nbsp; S for sleep</footer>
+<div id=forecast><label for=sky>Weather</label><select id=sky><option>Clear</option><option>Cloudy</option><option>Rain</option><option>Thunderstorm</option></select>
+</div></div><button class=btn id=mail>Load next week’s email</button></aside></main>
+<footer>Drag the knob or use ← → &nbsp; · &nbsp; Enter presses &nbsp; · &nbsp; Space for K0 &nbsp; · &nbsp; Tap the top for sleep or hold for settings</footer>
 <dialog id=slip><div class=flex><h2>Planner strips</h2><button onclick="document.querySelector('dialog').close()">Close ✕</button></div><div id=paper><canvas id=ticket width=384 height=866></canvas></div><div class=flex><span>384 × 866 dots</span><a id=save download="Planner.png">Save PNG</a></div></dialog>
 <script>/*APP*/</script></html>

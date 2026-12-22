@@ -32,6 +32,7 @@ struct Button {
 };
 
 Button knob{PIN_ENC_PUSH, false, false, 0, 0, false};
+Button top{PIN_BLACKOUT, false, false, 0, 0, false};
 Button k0{PIN_K0, false, false, 0, 0, false};
 
 // Returns +1 on press, -1 on release, 0 otherwise.
@@ -53,12 +54,21 @@ int update(Button& b, uint32_t now) {
   return 0;
 }
 
+// Ignore the release debounce interval when deciding if it was a hold.
+// If a redraw covered the threshold, also recognize a hold on release.
+bool held(const Button& b,int edge,uint32_t now) {
+  return !b.holdFired &&
+         ((b.stable && b.lastRaw && now-b.pressedAt >= K0_HOLD_MS) ||
+          (edge==-1 && b.changedAt-b.pressedAt >= K0_HOLD_MS));
+}
+
 }  // namespace
 
 void begin() {
   pinMode(PIN_ENC_A, INPUT_PULLUP);
   pinMode(PIN_ENC_B, INPUT_PULLUP);
   pinMode(PIN_ENC_PUSH, INPUT_PULLUP);
+  pinMode(PIN_BLACKOUT, INPUT_PULLUP);
   pinMode(PIN_K0, INPUT_PULLUP);
   encState = (uint8_t)((digitalRead(PIN_ENC_A) << 1) | digitalRead(PIN_ENC_B));
   attachInterrupt(digitalPinToInterrupt(PIN_ENC_A), onEncoder, CHANGE);
@@ -74,10 +84,16 @@ int takeSteps() {
 }
 
 Event poll(uint32_t now) {
+  int b = update(top, now);
+  if (held(top,b,now)) {
+    top.holdFired = true;
+    return Event::TopHold;
+  }
+  if (b == -1 && !top.holdFired) return Event::TopPress;
   if (update(knob, now) == 1) return Event::KnobPress;
 
   int e = update(k0, now);
-  if (k0.stable && !k0.holdFired && now - k0.pressedAt >= K0_HOLD_MS) {
+  if (held(k0,e,now)) {
     k0.holdFired = true;
     return Event::K0Hold;
   }

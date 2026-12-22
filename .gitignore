@@ -4,3 +4,7 @@ build/
 .pio/
 *.png.tmp
 tools/sim/out/
+
+tools/bridge/bridge.json
+.venv/
+__pycache__/
