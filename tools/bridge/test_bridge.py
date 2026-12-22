@@ -27,7 +27,7 @@ class Protocol(unittest.TestCase):
 
     def test_config(self):
         port, media, lights = bridge.settings(Path(__file__).with_name("bridge.example.json"))
-        self.assertEqual((port, media, len(lights)), ("COM7", True, 2))
+        self.assertEqual((port, media, len(lights)), ("COM7", True, 0))
 
 
 class Devices(unittest.IsolatedAsyncioTestCase):

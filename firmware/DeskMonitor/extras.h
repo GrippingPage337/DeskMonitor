@@ -11,7 +11,7 @@ class ExtraWidget : public Widget {
     return labels[kind];
   }
   void draw(LovyanGFX& g, const Context& c) override;
-  uint32_t frameMs(const Context&) const override { return kind==Music ? 125 : 1000; }
+  uint32_t frameMs(const Context&) const override { return kind==Music ? 125 : (kind==Lights ? 200 : 1000); }
   const Kind kind;
 };
 

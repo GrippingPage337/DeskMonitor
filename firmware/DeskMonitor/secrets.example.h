@@ -19,3 +19,10 @@
 // Optional private hotspot. No internet routing. Provide both in secrets.h.
 // #define DESK_AP_NAME "DeskMonitor"
 // #define DESK_AP_PASSWORD ""
+
+// Direct KL135 control. Copy ONE of these definitions into your local secrets.h.
+// Replace example addresses and names. Keep USB lights disabled in bridge.json.
+// Existing network, with an address reservation for each bulb.
+// #define KL135_BULBS {"Desk","192.168.1.51",""}, {"Bedside","192.168.1.52",""}
+// Optional hotspot above. Identify the bulb by its Device Info MAC.
+// #define KL135_BULBS {"Desk","ap","02:00:00:00:00:51"}

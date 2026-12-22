@@ -20,6 +20,7 @@
 #include "widgets.h"
 #include "extras.h"
 #include "qidi.h"
+#include "kl135.h"
 
 static LGFX lcd;
 static Carousel carousel;
@@ -234,6 +235,7 @@ void setup() {
   net::onOtaProgress = drawOtaProgress;
   net::begin();
   qidi::begin(ds.job);
+  kl135::begin();
   if (!screenOn) lcd.sleep();
 
   lastActivity = millis();
@@ -250,6 +252,7 @@ static void specialKey(const Context& c) {
     else {
       ctl.reset();
       ctl.locked=true;
+      if (page==&lightPage && ds.direct) kl135::refresh();
     }
   } else if (page==&lunarPage) ds.moonNext=!ds.moonNext;
   else if (page==&jobPage) {
@@ -262,9 +265,15 @@ static void specialKey(const Context& c) {
 }
 
 static void toggleLamp(const Context& c) {
-  if (ctl.row<ds.count && ds.lamps[ctl.row].live)
-    Serial.printf("DM\tPOWER\t%d\t%d\n",ctl.row,ds.lamps[ctl.row].on?0:1);
-  else carousel.toast("Light offline",c.ms);
+  if (ctl.row<ds.count && ds.lamps[ctl.row].live) {
+    const auto& a=ds.lamps[ctl.row];
+    if (a.pending) carousel.toast("Checking light...",c.ms,600);
+    else if (ds.direct) kl135::power(ctl.row,!a.on);
+    else Serial.printf("DM\tPOWER\t%d\t%d\n",ctl.row,a.on?0:1);
+  } else {
+    if (ds.direct) kl135::refresh();
+    carousel.toast("Light offline",c.ms);
+  }
 }
 
 static void lockedInput(const Context& c,int steps,bool press) {
@@ -285,7 +294,8 @@ static void lockedInput(const Context& c,int steps,bool press) {
     if (!a.live || a.level<0) ctl.leveling=false;
     if (ctl.click.due(c.ms)) toggleLamp(c);
     if (ctl.leveling) {
-      if (steps) Serial.printf("DM\tDIM\t%d\t%d\n",ctl.row,desk::bounded(5*steps,-50,50));
+      if (steps && ds.direct) kl135::adjust(ctl.row,5*steps);
+      else if (steps) Serial.printf("DM\tDIM\t%d\t%d\n",ctl.row,desk::bounded(5*steps,-50,50));
       if (press) ctl.leveling=false;
     } else {
       if (steps) {
@@ -319,6 +329,7 @@ void loop() {
   String json;
   if (net::takePayload(json)) acceptPayload(json,true);
   bool report=qidi::take(ds.job);
+  kl135::update();
   uint32_t now=millis();
   Context c=makeContext(now);
   if (c.timeValid) {

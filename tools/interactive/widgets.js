@@ -1,7 +1,9 @@
 // DeskMonitor's other pages. Device inputs stay local to this demo.
 const limit=(v,a,b)=>Math.min(b,Math.max(a,v)),wrap=(i,n)=>(i%n+n)%n;
 const tracks=[['Desert Static','Night Drive Club'],['Mile Marker 87','East Valley'],['After Hours','Copper State']];
-const lamps=[{name:'Desk',on:true,level:75},{name:'Bedside',on:false,level:45},{name:'Window',on:true,level:-1}];
+const lamps=[{name:'Desk',on:true,level:75,rssi:-51},{name:'Bedside',on:false,level:45,rssi:-62},{name:'Window',on:true,level:30,rssi:-74}];
+let network='Home Wi-Fi';
+const online=i=>!(network==='Window offline'&&i===2);
 const habits=['Workout','Read 20m','Fusion','Study'],points=[25,15,50,30];
 let weekly=[5,0,0,0,0,0,0],prefs=[100,5,1,1,1];
 let menu=false,lock=false,row=0,edit=false,wait=null,moonNext=false,connected=true;
@@ -43,7 +45,7 @@ function settings(){
  help(edit?'Turn to change   Press to finish':'Press to edit   K0 saves and exits')
 }
 function extras(f){
- if((page===5||page===9)&&!connected){
+ if(page===5&&!connected){
   txt('USB offline',160,90,23,4,'center');txt('Reconnect the PC companion',160,125,14,2,'center');return
  }
  if(page===5){
@@ -93,11 +95,16 @@ function extras(f){
   meter(12,194,296,7,total%100,2);
   help(lock?'Turn to select   Press to check   K0 exit':'K0 checks in  /  All four earn +50 XP')
  }else if(page===9){
-  lamps.forEach(({name,on,level},i)=>{
-   let y=59+51*i,sel=lock&&row===i;
+  txt('KL135  /  '+(network==='ESP32 hotspot'?'ESP32 HOTSPOT':'LOCAL WI-FI'),12,45,12,3);
+  txt('dBm',219,45,12,4,'center');
+  lamps.forEach(({name,on,level,rssi},i)=>{
+   let y=69+48*i,sel=lock&&row===i;
    if(sel)box(6,y-10,308,47,5);
-   circle(22,y+8,7,on?6:4);box(19,y+15,7,4,4);
+   circle(22,y+8,7,on&&online(i)?6:4);box(19,y+15,7,4,4);
    txt(name,43,y,18,sel?6:1);
+   if(!online(i)){txt('Offline',304,y,16,2,'right');return}
+   const dbm=network==='ESP32 hotspot'?[-42,-48,-58][i]:rssi;
+   txt(String(dbm),219,y+3,14,dbm< -70?2:4,'center');
    txt(on?(level<0?'ON':level+'%'):'OFF',304,y,18,on?3:4,'right');
    if(level>=0){box(43,y+25,259,6,'#414d69');if(on)box(43,y+25,Math.round(259*level/100),6,sel&&edit?3:2)}
   });

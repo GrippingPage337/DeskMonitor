@@ -24,13 +24,14 @@ function update(){
  $('dual').hidden=off||!(lock&&(page===5||page===9&&!edit));
  $('dual').textContent=page===5?'Double press · Next track':'Double press · Dimmer';
  $('link').hidden=menu||off||![5,9].includes(page);
+ $('lampSim').hidden=menu||off||page!==9;
  $('link').textContent=connected?'Disconnect sample PC':'Reconnect sample PC';
  $('qsim').hidden=menu||off||page!==7;
  $('mail').hidden=menu||off||![0,1,4].includes(page);
  $('scenario').hidden=menu||off||![0,1,2,3,4,6,8].includes(page);
  $('forecast').hidden=![0,2,3].includes(page);
  $('tip').textContent=off?'Blackout leaves the board powered.':menu?'Brightness changes immediately. Settings are saved in this browser.':
- ['Sample shifts follow the 3 AM cutoff.','Load another email to compare both weeks.','Adjust the forecast and time below.','Change the sky or time to see the road at night, at sunset or in the rain.','Preview both paper strips before printing.','Sample tracks only. The hardware uses your Windows media session.','The estimated phase also appears in the Drive sky at night.','Try a completed or paused print. The real widget only reads printer status.','The four habits earn 120 XP plus a 50 XP daily bonus. 100 XP adds one mile.','Two dimmable lights and a switch. These sample controls stay in your browser.'][page];
+ ['Sample shifts follow the 3 AM cutoff.','Load another email to compare both weeks.','Adjust the forecast and time below.','Change the sky or time to see the road at night, at sunset or in the rain.','Preview both paper strips before printing.','Sample tracks only. The hardware uses your Windows media session.','The estimated phase also appears in the Drive sky at night.','Try a completed or paused print. The real widget only reads printer status.','The four habits earn 120 XP plus a 50 XP daily bonus. 100 XP adds one mile.','Try disconnecting the PC. The ESP32 still controls these sample KL135 bulbs. Orange signals are weak.'][page];
  $('label').textContent=off?'Blackout':menu?'Settings':titles[page];
  [...$('nav').children].forEach((e,i)=>{e.classList.toggle('active',!menu&&i===page);e.setAttribute('aria-pressed',!menu&&i===page)});
  screenEl.style.filter='brightness('+(dim?Math.min(.18,prefs[0]/300):prefs[0]/100)+')';render()
@@ -62,16 +63,16 @@ function turn(d){
   else prefs[row]=+(d>0)
  }else if(page===5&&connected)volume=limit(volume+2*d,0,100);
  else if(page===8)row=wrap(row+d,4);
- else if(page===9&&connected){
+ else if(page===9){
   if(edit){let a=lamps[row];a.on=true;a.level=limit(a.level+5*d,1,100)}
   else{cancel();row=wrap(row+d,lamps.length)}
  }
  update()
 }
 function doublePress(){
- cancel();if(wake()||!lock||!connected)return;
+ cancel();if(wake()||!lock||(page===5&&!connected))return;
  if(page===5){track=(track+1)%tracks.length;playing=true;notify('Playing “'+tracks[track][0]+'”.')}
- if(page===9){if(lamps[row].level<0)msg('Switch only');else edit=true}
+ if(page===9){if(!online(row))msg('Light offline');else if(lamps[row].level<0)msg('Switch only');else edit=true}
  update()
 }
 function press(){
@@ -82,7 +83,8 @@ function press(){
   const before=weekScore();weekly[plannerIndex()]^=1<<row;savePrefs();
   const delta=weekScore()-before;
   notify((delta>0?'+':'')+delta+' XP · '+habits[row]+(Math.abs(delta)>points[row]?' with daily bonus':'')+'.')
- }else if(connected){
+ }else if(connected||page===9){
+  if(page===9&&!online(row)){msg('Light offline');update();return}
   if(edit){edit=false;update();return}
   if(wait!==null)return doublePress();
   wait=setTimeout(()=>{
@@ -97,6 +99,7 @@ function press(){
 function action(){
  if(wake())return;
  if(menu)return openMenu();
+ if(page===5&&!connected&&!lock){msg('Connect the PC companion');update();return}
  if([5,8,9].includes(page)){const enter=!lock;reset();lock=enter;notify(lock?'Knob locked to '+titles[page]+'.':'Knob unlocked.')}
  else if(page===6)moonNext=!moonNext;
  else if(page===7)msg(job==='Offline'?'Q2 unavailable':'Sample status refreshed');
@@ -112,7 +115,8 @@ pages.forEach((s,i)=>{let b=document.createElement('button');b.textContent=s;b.o
 $('mail').onclick=()=>{wake();loaded=!loaded;receipt();move(1);next=loaded;$('mail').textContent=loaded?'Remove sample email':'Load next week’s email';notify(loaded?'Parsed seven days. Print now selects next week.':'Only this week is posted.');update()};
 $('go').onclick=action;$('power').onclick=sleep;$('settings').onclick=openMenu;
 $('turnLeft').onclick=()=>turn(-1);$('turnRight').onclick=()=>turn(1);$('press').onclick=press;$('dual').onclick=doublePress;
-$('link').onclick=()=>{cancel();connected=!connected;edit=false;wake();notify(connected?'PC connected.':'PC offline.');update()};
+$('link').onclick=()=>{if(page===5)cancel();connected=!connected;wake();notify(connected?'PC connected.':page===9?'PC offline. Local lights still work.':'PC offline.');update()};
+$('network').onchange=()=>{wake();cancel();edit=false;network=$('network').value;notify('Sample signal readings only.');update()};
 $('job').onchange=()=>{wake();job=$('job').value;progress=job==='Complete'?100:64;update()};
 for(let id of ['day','clock','sky'])$(id).oninput=()=>{
  wake();day=+$('day').value;if(id==='day')$('clock').value=({1:1023,2:465,4:1365,5:45,6:760})[day];

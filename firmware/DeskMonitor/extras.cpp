@@ -129,7 +129,7 @@ void weekLog(LovyanGFX& g,const Context& c) {
 }
 void lights(LovyanGFX& g) {
   auto& ctl=state.ctrl;
-  if (!state.count) { missing(g,"No lights","Set up lamps in the USB companion"); return; }
+  if (!state.count) { missing(g,"No lights","Set KL135_BULBS in secrets.h"); return; }
   char s[32];
   for (int i=0;i<state.count;i++) {
     auto& a=state.lamps[i];
@@ -138,12 +138,18 @@ void lights(LovyanGFX& g) {
     if (select) g.fillRect(6,y-8,308,39,C(NAVY));
     g.fillCircle(20,y+7,6,C(!a.live?DGREY:a.on?YELLOW:LGREY));
     ui::small(g,a.name,36,y,select?YELLOW:WHITE,2);
-    if (a.live && a.on && a.level>=0) snprintf(s,sizeof(s),"%d%%",a.level);
+    if (a.live && a.rssi) {
+      snprintf(s,sizeof(s),"%d",a.rssi);
+      ui::small(g,s,232,y+4,a.rssi< -70?ORANGE:LGREY,1);
+    }
+    if (a.live && a.pending) snprintf(s,sizeof(s),"...");
+    else if (a.live && a.failed) snprintf(s,sizeof(s),"ERR");
+    else if (a.live && a.on && a.level>=0) snprintf(s,sizeof(s),"%d%%",a.level);
     else snprintf(s,sizeof(s),"%s",a.live?(a.on?"ON":"OFF"):"N/A");
     ui::small(g,s,304,y,a.live?LIME:LGREY,2,textdatum_t::top_right);
     if (a.live && a.level>=0) bar(g,36,y+20,266,a.on?a.level:0,select&&ctl.leveling?LIME:ORANGE);
   }
-  hint(g,!ctl.locked?"K0 selects a light":ctl.leveling?"Turn for brightness   Press back   K0 exit":
+  hint(g,!ctl.locked?(state.direct?"Local   /   Signal in dBm   /   K0 selects":"USB   /   K0 selects a light"):ctl.leveling?"Turn for brightness   Press back   K0 exit":
          "Turn select   1x power   2x dim   K0 exit");
 }
 }  // namespace

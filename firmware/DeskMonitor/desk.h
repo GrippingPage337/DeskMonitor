@@ -106,7 +106,9 @@ struct Music : Fresh {
 };
 struct Light : Fresh {
   bool on=false;
-  int level=-1; // -1 for switches
+  int level=-1; // -1 if brightness is unavailable
+  int rssi=0;
+  bool pending=false,failed=false;
   char name[17]="";
 };
 struct Job : Fresh {
@@ -128,6 +130,7 @@ struct Desk {
   Music music;
   Light lamps[4];
   int count=0;
+  bool direct=false;
   Job job;
   double epoch=0;
   bool moonNext=false;
@@ -158,7 +161,7 @@ struct Desk {
       music.mark(now);
       return true;
     }
-    if (!strcmp(f[0],"L") && n==6) {
+    if (!direct && !strcmp(f[0],"L") && n==6) {
       int size=number(f[1]), i=number(f[2]), power=number(f[3]), level=number(f[4]);
       if (size<0 || size>4 || i<0 || (size==0 ? i!=0 : i>=size) ||
           power< -1 || power>1 || level< -1 || level>100) return false;

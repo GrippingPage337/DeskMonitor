@@ -155,7 +155,7 @@ void begin() {
   static_assert(sizeof(DESK_AP_PASSWORD)-1 >= 12 && sizeof(DESK_AP_PASSWORD)-1 <= 63,
                 "Choose a private hotspot password of 12 to 63 characters");
   WiFi.mode(WIFI_AP_STA);
-  if (!WiFi.softAP(DESK_AP_NAME, DESK_AP_PASSWORD)) Serial.println("[net] hotspot failed");
+  if (!WiFi.softAP(DESK_AP_NAME, DESK_AP_PASSWORD,1,0,5)) Serial.println("[net] hotspot failed");
 #else
   WiFi.mode(WIFI_STA);
 #endif
