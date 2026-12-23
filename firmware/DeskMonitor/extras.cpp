@@ -30,7 +30,7 @@ void missing(LovyanGFX& g,const char* title,const char* note) {
 }
 void music(LovyanGFX& g,const Context& c) {
   auto& a=state.music;
-  if (!a.live) { missing(g,"USB offline","Start the PC companion to connect"); return; }
+  if (!a.live) { missing(g,"Spotify",a.info); return; }
   char s[60];
   const bool active=a.state==2;
   ui::text(g,active?"PLAYING":a.state?"PAUSED":"NO SESSION",12,44,active?LIME:PEACH,1);
@@ -43,8 +43,12 @@ void music(LovyanGFX& g,const Context& c) {
   if (len>18) { start=int((c.ms/370)%(len-18+8))-4; start=desk::bounded(start,0,len-18); }
   snprintf(s,sizeof(s),"%.18s",a.state?a.title+start:"Open a player");
   ui::text(g,s,12,106,WHITE,2);
-  snprintf(s,sizeof(s),"%.36s",a.state?a.artist:"Windows audio");
+  snprintf(s,sizeof(s),"%.36s",a.state?a.artist:"Spotify");
   ui::text(g,s,12,134,LGREY,1);
+  if (a.duration) {
+    uint64_t pos=a.progress+(active?uint32_t(c.ms-a.stamp):0u);
+    bar(g,12,149,296,desk::bounded(int(pos*100/a.duration),0,100),LAVENDER);
+  }
   if (a.volume>=0) {
     snprintf(s,sizeof(s),"VOLUME  %d%%",a.volume);
     ui::text(g,s,12,165,LIME,1);

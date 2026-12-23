@@ -161,16 +161,17 @@ void begin() {
 #endif
   WiFi.setHostname(HOSTNAME);
   WiFi.setAutoReconnect(true);
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
+  if (strlen(WIFI_SSID) && strcmp(WIFI_SSID,"your-wifi-name")) WiFi.begin(WIFI_SSID, WIFI_PASS);
   configTzTime(TZ_POSIX, NTP_SERVER_1, NTP_SERVER_2);
-  xTaskCreatePinnedToCore(fetchLoop, "fetch", 12288, nullptr, 1, &fetchTask, 0);
+  if (strlen(BACKEND_URL) && !strstr(BACKEND_URL,"XXXXXXXX"))
+    xTaskCreatePinnedToCore(fetchLoop, "fetch", 12288, nullptr, 1, &fetchTask, 0);
 }
 
 void loop() {
   bool up = WiFi.status() == WL_CONNECTED;
-  if (up && !otaStarted) startOta();
+  if (!PHONE_DISPLAY && up && !otaStarted && strlen(OTA_PASSWORD)>=12 && strcmp(OTA_PASSWORD,"choose-an-ota-password")) startOta();
   if (otaStarted) ArduinoOTA.handle();
-  if (!up && millis() - lastReconnect > 30000) {
+  if (!up && strlen(WIFI_SSID) && strcmp(WIFI_SSID,"your-wifi-name") && millis() - lastReconnect > 30000) {
     lastReconnect = millis();
     WiFi.reconnect();
   }

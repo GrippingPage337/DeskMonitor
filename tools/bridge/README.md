@@ -1,3 +1,5 @@
+> Current firmware uses direct Spotify Wi-Fi control and ignores USB music frames. See [pairing and phone display](../bench/README.md). Windows music instructions below are for earlier firmware.
+
 # Standalone DeskMonitor and the optional Windows companion
 
 Use an ESP32-S3. One USB-C cable powers the desk unit. Plug it into a powered dock for music, or a USB power supply for independent operation. A sleeping laptop may cut power to its dock. If that happens, the display and any hotspot on it will both stop.

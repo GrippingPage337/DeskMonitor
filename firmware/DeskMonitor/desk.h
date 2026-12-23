@@ -102,6 +102,8 @@ struct Fresh {
 };
 struct Music : Fresh {
   int volume=-1, state=0; // 0 no session, 1 paused, 2 playing
+  char info[40]="Pair Spotify on your PC";
+  uint32_t duration=0,progress=0;
   char title[49]="", artist[41]="";
 };
 struct Light : Fresh {

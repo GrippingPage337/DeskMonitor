@@ -100,3 +100,10 @@
 #define PRINTER_ENERGY 12000  // CHECK: tune for sticker paper
 #define PRINTER_SPEED_IMAGE 0x30
 #define PRINTER_SPEED_FEED 0x19
+
+#if __has_include("bench_private.h")
+#include "bench_private.h"
+#define PHONE_DISPLAY 1
+#else
+#define PHONE_DISPLAY 0
+#endif

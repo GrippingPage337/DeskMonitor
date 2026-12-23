@@ -23,7 +23,14 @@
 #include "qidi.h"
 #include "kl135.h"
 
+#include "phone.h"
+#include "spotify.h"
+#if PHONE_DISPLAY
+static LGFX_Sprite lcd;
+#else
 static LGFX lcd;
+#endif
+static bool ready=false;
 static Carousel carousel;
 
 static TodayWidget today;
@@ -95,9 +102,11 @@ static bool dimmed = false;
 static bool wentHome = true;
 
 static void applyBacklight() {
+  #if !PHONE_DISPLAY
   int level=(ds.prefs.bright*255+50)/100;
   int low=level/3 < BACKLIGHT_DIM ? level/3 : BACKLIGHT_DIM;
   setBacklight(!screenOn ? 0 : (dimmed ? low : level));
+  #endif
 }
 
 static void setAwake(bool awake) {
@@ -106,13 +115,17 @@ static void setAwake(bool awake) {
   screenOn = awake;
   dimmed = false;
   if (awake) {
+#if !PHONE_DISPLAY
     lcd.wakeup();
+#endif
     lastActivity = millis();
     wentHome = false;
     carousel.invalidate();
   }
   applyBacklight();
+#if !PHONE_DISPLAY
   if (!awake) lcd.sleep();
+#endif
   if (changed && REMEMBER_DARK) {
     Preferences prefs;
     if (prefs.begin("desk-ui", false)) {
@@ -136,7 +149,7 @@ static void usbPoll() {
     }
     if (n < sizeof(line)) {
       line[n] = 0;
-      if (ds.receive(line,millis())) {
+      if (strncmp(line,"DM\tM\t",5) && ds.receive(line,millis())) {
         if (carousel.current()==&audioPage || carousel.current()==&lightPage) carousel.invalidate();
       }
       else if (!strcmp(line, "OFF")) setAwake(false);
@@ -227,8 +240,10 @@ static void handleAction(const Context& c) {
 
 void setup() {
   Serial.begin(115200);
+#if !PHONE_DISPLAY
   pinMode(PIN_TFT_BLK, OUTPUT);
   setBacklight(0);
+#endif
 
   {
     Preferences prefs;
@@ -248,8 +263,17 @@ void setup() {
       prefs.end();
     }
   }
+#if PHONE_DISPLAY
+  lcd.setPsram(true);
+  lcd.setColorDepth(16);
+  if (!psramFound() || !lcd.createSprite(SCREEN_W,SCREEN_H)) {
+    Serial.println("Display requires S3 with OPI PSRAM enabled");
+    return;
+  }
+#else
   lcd.init();
   lcd.setRotation(TFT_ROTATION);
+#endif
   lcd.fillScreen(TFT_BLACK);
 
   bool psram = psramFound();
@@ -258,9 +282,12 @@ void setup() {
     lcd.setTextColor(TFT_RED);
     lcd.drawString("Not enough memory for sprites", 10, 10);
     Serial.println("[main] sprite allocation failed");
+    return;
   }
 
+#if !PHONE_DISPLAY
   input::begin();
+#endif
   room::begin();
   printer::begin();
 
@@ -271,7 +298,13 @@ void setup() {
   net::begin();
   qidi::begin(ds.job);
   kl135::begin();
+#if PHONE_DISPLAY
+  if (!phone::begin(lcd)) { Serial.println("Phone display failed"); return; }
+#else
   if (!screenOn) lcd.sleep();
+#endif
+  spotify::begin();
+  ready=true;
 
   lastActivity = millis();
   applyBacklight();
@@ -282,7 +315,7 @@ static void specialKey(const Context& c) {
   if (page==&audioPage || page==&lightPage || page==&habitPage) {
     if (ctl.locked) leaveMode();
     else if ((page==&audioPage && !ds.music.live) || (page==&lightPage && !ds.count)) {
-      carousel.toast("Connect the PC companion",c.ms);
+      carousel.toast(page==&audioPage?ds.music.info:"Set up lights",c.ms);
     }
     else {
       ctl.reset();
@@ -315,9 +348,9 @@ static void lockedInput(const Context& c,int steps,bool press) {
   Widget* page=carousel.current();
   if (page==&audioPage) {
     if (!ds.music.live) { ctl.click.waiting=false; return; }
-    if (steps && ds.music.volume>=0) Serial.printf("DM\tVOL\t%d\n",desk::bounded(2*steps,-20,20));
-    if (ctl.click.due(c.ms) && ds.music.state) Serial.println("DM\tPLAY");
-    if (press && ctl.click.press(c.ms) && ds.music.state) Serial.println("DM\tNEXT");
+    if (steps && ds.music.volume>=0) spotify::send(spotify::Volume,desk::bounded(2*steps,-20,20));
+    if (ctl.click.due(c.ms) && ds.music.state) spotify::send(spotify::Toggle);
+    if (press && ctl.click.press(c.ms) && ds.music.state) spotify::send(spotify::Next);
   } else if (page==&habitPage) {
     ctl.row=desk::wrap(ctl.row+steps,4);
     if (press && c.timeValid && ds.log.toggle(plannerDay(c.now),ctl.row)) {
@@ -359,6 +392,7 @@ static void menuInput(int steps,input::Event ev) {
 }
 
 void loop() {
+  if (!ready) { delay(500); return; }
   net::loop();
   usbPoll();
   String json;
@@ -374,11 +408,25 @@ void loop() {
       if (!saveBlock("log1",&ds.log,sizeof(ds.log))) carousel.toast("Week not saved",now);
     }
   }
-  if (ds.music.expire(now,8000) || ds.job.expire(now,25000) || report) carousel.invalidate();
+  if (spotify::update(screenOn && !ctl.settings && carousel.current()==&audioPage,ds.music)) {
+    if (!ds.music.live && carousel.current()==&audioPage && ctl.locked) leaveMode();
+    carousel.invalidate();
+  }
+  if (ds.music.expire(now,16000)) {
+    if (carousel.current()==&audioPage && ctl.locked) leaveMode();
+    carousel.invalidate();
+  }
+  if (ds.job.expire(now,25000) || report) carousel.invalidate();
   for (auto& lamp:ds.lamps) if (lamp.expire(now,15000)) carousel.invalidate();
 
+#if PHONE_DISPLAY
+  int steps=0;
+  input::Event ev=input::Event::None;
+  phone::poll(visiblePage(),screenOn?(dimmed?ds.prefs.bright/3:ds.prefs.bright):0,steps,ev);
+#else
   int steps=input::takeSteps();
   input::Event ev=input::poll(now);
+#endif
   bool activity=steps!=0 || ev!=input::Event::None;
   if (activity) { lastActivity=now; wentHome=false; }
 

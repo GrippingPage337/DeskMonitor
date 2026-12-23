@@ -8,3 +8,6 @@ tools/sim/out/
 tools/bridge/bridge.json
 .venv/
 __pycache__/
+firmware/DeskMonitor/spotify_private.h
+firmware/*/bench_private.h
+.bench/

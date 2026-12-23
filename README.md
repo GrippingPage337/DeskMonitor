@@ -1,10 +1,12 @@
 # DeskMonitor
 
+**[Start here for the no-screen build](tools/bench/README.md)** · Windows with both boards connected? Extract the entire branch ZIP to a short writable path and run **Start-Desk.cmd**. The ESP32-S3 serves the real display to Safari. The original ESP32 acts as a wireless input and diagnostic remote. The linked browser simulator below remains a separate demo with simulated music.
+
 A USB-C desk display for an ESP32-S3, a 2.4-inch TFT and an EC11 encoder. Turn the knob to browse eight tabs — Today, Week, Weather, Drive, Now Playing, QIDI Q2, Habits and Kasa Lights. Press the knob on **Week** for **Print** or on **Weather** for **Moon phase**. Press again to go back.
 
-[Open the interactive simulator](https://deskmonitor-desert-driver.surprisingredwood67.chatgpt.site) · [Set up KL135 bulbs, the Q2 and optional Windows music](tools/bridge/README.md) · [Print the enclosure](case/README.md)
+[Open the interactive simulator](https://deskmonitor-desert-driver.surprisingredwood67.chatgpt.site) · [Set up KL135 bulbs, the Q2 and legacy USB tools](tools/bridge/README.md) · [Print the enclosure](case/README.md)
 
-The monitor can run on USB power alone. Wi-Fi supplies the clock, email schedule and weather. The Q2 and compatible KL135 bulbs communicate with the ESP32 on the local network. The default Windows companion only handles music. The X6 sticker printer uses Bluetooth after its compatibility is confirmed.
+The monitor can run on USB power alone. Wi-Fi supplies the clock, email schedule and weather. The Q2 and compatible KL135 bulbs communicate with the ESP32 on the local network. Music uses Spotify directly over Wi-Fi after local pairing. The X6 sticker printer uses Bluetooth after its compatibility is confirmed.
 
 ## Interactive edition · December 22
 
